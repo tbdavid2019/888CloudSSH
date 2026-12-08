@@ -2,6 +2,12 @@
 
 888CloudSSH 的變更紀錄使用日期，不使用版本號。
 
+## 2026-12-08
+
+### Security
+
+- 更新 DOMPurify 至 3.5.0，處理 Dependabot 警示（#41、#42）。
+
 ## 2026-10-28
 
 ### Security
