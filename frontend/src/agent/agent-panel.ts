@@ -187,13 +187,13 @@ export class AgentPanel {
             <span class="text-xs font-bold tracking-[0.1em] text-[var(--accent-secondary)] truncate" data-i18n="agent.title">AI Agent 助手</span>
           </div>
           <div class="flex items-center gap-1">
-            <button id="agent-new-chat-btn" class="agent-header-btn" data-i18n-title="agent.newChat" title="${t('agent.newChat')}" aria-label="${t('agent.newChat')}">
+            <button id="agent-new-chat-btn" type="button" class="agent-header-btn" data-i18n-title="agent.newChat" title="${t('agent.newChat')}" aria-label="${t('agent.newChat')}">
               <span class="material-symbols-outlined" aria-hidden="true">add</span>
             </button>
-            <button id="agent-memory-btn" class="agent-header-btn" data-i18n-title="agent.memoryTitle" title="工作备忘与记忆" aria-label="工作备忘与记忆">
+            <button id="agent-memory-btn" type="button" class="agent-header-btn" data-i18n-title="agent.memoryTitle" data-i18n-aria-label="agent.memoryTitle" title="${t('agent.memoryTitle')}" aria-label="${t('agent.memoryTitle')}">
               <span class="material-symbols-outlined" aria-hidden="true">history_edu</span>
             </button>
-            <button id="agent-close-btn" class="agent-header-btn agent-close-button" data-i18n-title="agent.backToTerminal" data-i18n-aria-label="agent.backToTerminal" title="返回终端" aria-label="返回终端">
+            <button id="agent-close-btn" type="button" class="agent-header-btn agent-close-button" data-i18n-title="agent.backToTerminal" data-i18n-aria-label="agent.backToTerminal" title="${t('agent.backToTerminal')}" aria-label="${t('agent.backToTerminal')}">
               <span class="agent-mobile-back material-symbols-outlined" aria-hidden="true">arrow_back</span>
               <span class="agent-mobile-back agent-back-label" data-i18n="agent.backToTerminal">返回终端</span>
               <span class="agent-desktop-close material-symbols-outlined" aria-hidden="true">close</span>
@@ -216,8 +216,8 @@ export class AgentPanel {
                 <span class="material-symbols-outlined text-[13px]">add</span>
                 <span data-i18n="agent.addKnowledge">添加备忘</span>
               </button>
-              <button id="agent-memory-close-btn" type="button" class="panel-close-btn" data-i18n-title="agent.close" title="关闭">
-                <span class="material-symbols-outlined">close</span>
+              <button id="agent-memory-close-btn" type="button" class="panel-close-btn" data-i18n-title="agent.close" data-i18n-aria-label="agent.close" title="${t('agent.close')}" aria-label="${t('agent.close')}">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
               </button>
             </div>
           </div>
@@ -229,7 +229,7 @@ export class AgentPanel {
           <div id="agent-memory-content" class="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar text-[12px]"></div>
           <div id="agent-memory-batch-bar" class="hidden flex items-center justify-between px-3 py-1.5 bg-[var(--bg-elevated)] border-t border-[var(--border)] text-xs shrink-0">
             <div class="flex items-center gap-2">
-              <span id="agent-memory-selected-count" class="text-primary font-medium text-[11px]">已选择 0 项</span>
+              <span id="agent-memory-selected-count" class="text-primary font-medium text-[11px]">${t('agent.selectedCount', { count: 0 })}</span>
             </div>
             <div class="flex items-center gap-1.5">
               <button id="agent-memory-batch-cancel" type="button" class="px-2 py-0.5 rounded text-muted hover:text-primary hover:bg-[var(--bg-hover)] cursor-pointer text-[11px]" data-i18n="agent.batchCancel">退出管理</button>
@@ -252,7 +252,7 @@ export class AgentPanel {
               <span data-i18n="agent.chipSystem">系统负载</span>
             </button>
             <button type="button" class="agent-quick-chip shrink-0 text-[11px] px-2 py-0.5 rounded border border-outline-variant/60 hover:border-[var(--accent)] text-muted hover:text-primary transition-colors cursor-pointer flex items-center gap-1 bg-[var(--bg)]" data-prompt-key="promptNetwork">
-              <span class="material-symbols-outlined text-[13px] text-secondary">lan</span>
+              <span class="material-symbols-outlined text-[13px] text-[var(--accent-secondary)]">lan</span>
               <span data-i18n="agent.chipNetwork">端口网络</span>
             </button>
             <button type="button" class="agent-quick-chip shrink-0 text-[11px] px-2 py-0.5 rounded border border-outline-variant/60 hover:border-[var(--accent)] text-muted hover:text-primary transition-colors cursor-pointer flex items-center gap-1 bg-[var(--bg)]" data-prompt-key="promptDocker">
@@ -267,8 +267,8 @@ export class AgentPanel {
               class="terminal-input flex-1 text-[13px] resize-none overflow-y-auto"
               style="max-height: 140px; line-height: 1.5; padding: 8px 12px; border-radius: 8px;"
               autocomplete="off"></textarea>
-            <button id="agent-send-btn" class="agent-send-btn shrink-0" data-i18n-title="agent.send" title="发送">
-              <span class="material-symbols-outlined" style="font-size:20px;">arrow_upward</span>
+            <button id="agent-send-btn" type="button" class="agent-send-btn shrink-0" data-i18n-title="agent.send" data-i18n-aria-label="agent.send" title="${t('agent.send')}" aria-label="${t('agent.send')}">
+              <span class="material-symbols-outlined" style="font-size:20px;" aria-hidden="true">arrow_upward</span>
             </button>
           </div>
         </div>
@@ -1009,7 +1009,7 @@ export class AgentPanel {
       <div id="agent-confirm-description" class="text-[11px] text-[var(--on-surface-variant)] mb-2">${escapeHtml(reason)}</div>
       <div class="flex gap-2">
         <button type="button" class="agent-confirm-no cyber-button flex-1 py-1 text-[11px] font-bold">${t('agent.reject')}</button>
-        <button type="button" class="agent-confirm-yes cyber-button flex-1 py-1 text-[11px] font-bold bg-[var(--error)] text-white">${t('agent.confirm')}</button>
+        <button type="button" class="agent-confirm-yes cyber-button flex-1 py-1 text-[11px] font-bold bg-[var(--error)] text-[var(--on-error)]">${t('agent.confirm')}</button>
       </div>
     `;
 
@@ -1495,7 +1495,7 @@ export class AgentPanel {
     chip.type = 'button';
     chip.id = 'agent-resume-task-chip';
     chip.className =
-      'agent-quick-chip shrink-0 text-[11px] px-2.5 py-0.5 rounded border border-warning/60 hover:border-warning text-warning hover:text-primary transition-colors cursor-pointer flex items-center gap-1 bg-warning/10 font-medium';
+      'agent-quick-chip shrink-0 text-[11px] px-2.5 py-0.5 rounded border border-[var(--accent-secondary)]/60 hover:border-[var(--accent-secondary)] text-[var(--accent-secondary)] hover:text-primary transition-colors cursor-pointer flex items-center gap-1 bg-[var(--accent-secondary)]/10 font-medium';
     // pi-lens-ignore: no-inner-html, ts-xss-dom-sink
     chip.innerHTML = `
       <span class="material-symbols-outlined text-[13px]">play_circle</span>
@@ -2118,7 +2118,7 @@ export class AgentPanel {
         </div>
         <div class="flex justify-end gap-2">
           <button type="button" id="agent-knowledge-cancel-btn" class="px-2 py-0.5 text-xs text-muted hover:text-primary cursor-pointer">${t('agent.memoryCancel')}</button>
-          <button type="submit" id="agent-knowledge-submit-btn" class="cyber-button px-3 py-0.5 text-xs font-bold text-white bg-[var(--accent)] cursor-pointer">${t('agent.memorySave')}</button>
+          <button type="submit" id="agent-knowledge-submit-btn" class="cyber-button px-3 py-0.5 text-xs font-bold text-[var(--on-accent)] bg-[var(--accent)] cursor-pointer">${t('agent.memorySave')}</button>
         </div>
       </form>
     `;

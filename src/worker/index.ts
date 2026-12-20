@@ -308,6 +308,12 @@ export default {
         return handleSnippetsRoute(request, url, env);
       }
 
+      // ==================== 草稿便条 Routes (需认证) ====================
+
+      if (url.pathname === '/api/notes') {
+        return handleNotesRoute(request, url, env);
+      }
+
       // ==================== AI Config Routes (需认证) ====================
 
       if (url.pathname === '/api/ai/config' || url.pathname === '/api/ai/models') {
@@ -906,6 +912,46 @@ async function handleSnippetsRoute(request: Request, url: URL, env: Env): Promis
   return Response.json({ error: 'Not Found' }, { status: 404 });
 }
 
+async function handleNotesRoute(request: Request, url: URL, env: Env): Promise<Response> {
+  const user = await getAuthenticatedUser(request, env);
+  if (!user) {
+    return Response.json({ error: 'Authentication required' }, { status: 401 });
+  }
+  const stub = getUserDBStubForUser(env, user);
+  if (request.method === 'GET') {
+    const scope = url.searchParams.get('scope') ?? 'global';
+    return stub.fetch(
+      new Request(
+        `http://internal/internal/notes?user_id=${encodeURIComponent(String(user.id))}&scope=${encodeURIComponent(scope)}`,
+        { method: 'GET' }
+      )
+    );
+  }
+  if (request.method === 'PUT') {
+    if (!hasSameOrigin(request)) {
+      return new Response('Forbidden', { status: 403 });
+    }
+    let body: Record<string, unknown>;
+    try {
+      body = await request.json<Record<string, unknown>>();
+    } catch {
+      return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
+    return stub.fetch(
+      new Request('http://internal/internal/notes', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: user.id,
+          scope: body.scope,
+          content: body.content,
+        }),
+      })
+    );
+  }
+  return Response.json({ error: 'Method Not Allowed' }, { status: 405 });
+}
+
 // ==================== AI config routes ====================
 
 function isSameBaseUrl(urlA: string, urlB: string): boolean {
@@ -1350,8 +1396,10 @@ async function handleShareSSHConnection(
   if (!config.sessionPolicy || config.sessionPolicy.shareRef !== shareRef) {
     return Response.json({ error: 'Invalid share session policy' }, { status: 500 });
   }
-  if (!isGitHubUserAllowed(env, config.githubId ?? '')) {
-    return Response.json({ error: 'Share owner is no longer allowed' }, { status: 403 });
+  if (config.githubId && config.githubId !== '0' && !config.accountId) {
+    if (!isGitHubUserAllowed(env, config.githubId)) {
+      return Response.json({ error: 'Share owner is no longer allowed' }, { status: 403 });
+    }
   }
 
   const doId = env.SSH_SESSION.idFromName(sessionName);

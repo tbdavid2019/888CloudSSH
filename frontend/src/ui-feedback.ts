@@ -224,7 +224,7 @@ class DialogManager {
     });
     this.input?.addEventListener('input', () => this.clearInputError());
     this.input?.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
+      if (event.key === 'Enter' && !event.isComposing) {
         event.preventDefault();
         this.submit();
       }

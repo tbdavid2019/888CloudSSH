@@ -53,9 +53,13 @@ export class LiquidSegmentedThemeControl {
   private leftSpring = new Spring(0, 210, 24);
   private rightSpring = new Spring(0, 210, 24);
   private lastCenter: number | null = null;
+  private hasInitialized = false;
   private animFrameId: number | null = null;
   private lastTimestamp: number | null = null;
   private resizeObserver: ResizeObserver | null = null;
+  private readonly selectChangeHandler = (): void => {
+    this.syncFromSelect(this.select.value, true);
+  };
 
   constructor(container: HTMLElement, select: HTMLSelectElement) {
     this.container = container;
@@ -82,9 +86,7 @@ export class LiquidSegmentedThemeControl {
     this.syncFromSelect(initialVal, false);
 
     // 监听 select 变更（双向绑定）
-    select.addEventListener('change', () => {
-      this.syncFromSelect(select.value, true);
-    });
+    select.addEventListener('change', this.selectChangeHandler);
 
     // 监听视口或容器尺寸变化以动态校准透镜位置
     if (typeof ResizeObserver !== 'undefined') {
@@ -173,11 +175,13 @@ export class LiquidSegmentedThemeControl {
     this.lastCenter = center;
 
     const reduceMotion =
-      typeof window !== 'undefined' &&
-      (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+      (typeof window !== 'undefined' &&
+        (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)) ||
+      document.documentElement.dataset.uiMotion === 'none';
 
-    if (!animate || reduceMotion || this.leftSpring.value === 0) {
+    if (!animate || reduceMotion || !this.hasInitialized) {
       // 即时停靠（首次加载或无障碍）
+      this.hasInitialized = true;
       this.leftSpring.value = left;
       this.leftSpring.target = left;
       this.leftSpring.velocity = 0;
@@ -260,6 +264,7 @@ export class LiquidSegmentedThemeControl {
   }
 
   public destroy(): void {
+    this.select.removeEventListener('change', this.selectChangeHandler);
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
       this.resizeObserver = null;

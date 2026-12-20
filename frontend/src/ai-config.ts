@@ -14,12 +14,21 @@ export class AIConfigPanel {
     if (!this.modalEl) this.render();
     this.closeDropdown();
     this.modalEl!.classList.remove('hidden');
+    window.addEventListener('keydown', this.keydownHandler);
     void this.loadConfig();
   }
+
+  private readonly keydownHandler = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && !this.modalEl?.classList.contains('hidden')) {
+      event.preventDefault();
+      this.hide();
+    }
+  };
 
   hide(): void {
     this.closeDropdown();
     this.modalEl?.classList.add('hidden');
+    window.removeEventListener('keydown', this.keydownHandler);
   }
 
   private render(): void {
@@ -27,35 +36,38 @@ export class AIConfigPanel {
     this.modalEl.id = 'ai-config-modal';
     this.modalEl.className =
       'responsive-modal hidden fixed inset-0 z-[100] flex items-center justify-center';
+    this.modalEl.setAttribute('role', 'dialog');
+    this.modalEl.setAttribute('aria-modal', 'true');
+    this.modalEl.setAttribute('aria-labelledby', 'ai-modal-title');
     this.modalEl.innerHTML = `
       <div class="modal-overlay absolute inset-0" id="ai-modal-backdrop"></div>
       <div class="responsive-modal-panel cyber-box p-6 shadow-2xl relative z-10 w-full max-w-md sm:max-w-lg mx-4">
         <div class="theme-accent-line absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[var(--accent-secondary)] to-transparent opacity-50"></div>
         <div class="flex items-center justify-between mb-6 pb-4 border-b border-dim">
-          <span class="text-xs font-bold tracking-[0.1em] text-[var(--accent-secondary)]" data-i18n="aiConfig.title">AI Agent 设置</span>
+          <span id="ai-modal-title" class="text-xs font-bold tracking-[0.1em] text-[var(--accent-secondary)]" data-i18n="aiConfig.title">AI Agent 设置</span>
           <button id="ai-modal-close-btn" class="panel-close-btn" data-i18n-aria-label="common.close" aria-label="关闭" type="button">
-            <span class="material-symbols-outlined">close</span>
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
         <form id="ai-config-form" class="space-y-4">
           <div>
-            <label class="block text-xs font-bold tracking-[0.1em] text-muted mb-2" data-i18n="aiConfig.baseUrl">接口地址</label>
+            <label for="ai-base-url" class="block text-xs font-bold tracking-[0.1em] text-muted mb-2" data-i18n="aiConfig.baseUrl">接口地址</label>
             <div class="flex items-center">
-              <span class="text-muted mr-2">&gt;</span>
+              <span class="text-muted mr-2" aria-hidden="true">&gt;</span>
               <input id="ai-base-url" class="terminal-input text-[13px]" placeholder="https://api.openai.com/v1" type="url" required>
             </div>
             <div class="text-[10px] text-muted opacity-60 mt-1" data-i18n="aiConfig.compatibleHint">支持 OpenAI、DeepSeek、通义千问、Kimi、OpenRouter 等兼容接口</div>
           </div>
           <div>
-            <label class="block text-xs font-bold tracking-[0.1em] text-muted mb-2" data-i18n="aiConfig.apiKey">API 密钥</label>
+            <label for="ai-api-key" class="block text-xs font-bold tracking-[0.1em] text-muted mb-2" data-i18n="aiConfig.apiKey">API 密钥</label>
             <div class="flex items-center">
-              <span class="material-symbols-outlined text-muted mr-2" style="font-size:16px;">key</span>
+              <span class="material-symbols-outlined text-muted mr-2" style="font-size:16px;" aria-hidden="true">key</span>
               <input id="ai-api-key" class="terminal-input text-[13px]" placeholder="sk-..." type="password">
             </div>
             <div id="ai-key-hint" class="text-[10px] text-muted opacity-60 mt-1" data-i18n="aiConfig.keyUnchanged">留空表示不修改现有密钥</div>
           </div>
           <div>
-            <label class="block text-xs font-bold tracking-[0.1em] text-muted mb-2" data-i18n="aiConfig.model">模型</label>
+            <label for="ai-model" class="block text-xs font-bold tracking-[0.1em] text-muted mb-2" data-i18n="aiConfig.model">模型</label>
             <div class="flex gap-2 items-center">
               <div class="relative flex-1 min-w-0" id="ai-model-combobox">
                 <div class="relative flex items-center">
@@ -113,7 +125,7 @@ export class AIConfigPanel {
           <div class="pt-2 space-y-2">
             <div id="ai-config-error" class="text-[var(--error)] text-[11px] hidden"></div>
             <div id="ai-config-success" class="text-[var(--accent)] text-[11px] hidden"></div>
-            <button id="ai-save-btn" class="cyber-button w-full py-3 px-4 text-xs font-bold tracking-[0.1em] uppercase flex items-center justify-center gap-2 bg-[var(--accent)] text-[var(--on-accent)]" type="button">
+            <button id="ai-save-btn" class="cyber-button w-full py-3 px-4 text-xs font-bold tracking-[0.1em] uppercase flex items-center justify-center gap-2 bg-[var(--accent)] text-[var(--on-accent)]" type="submit">
               <span class="material-symbols-outlined" style="font-size:18px;">save</span>
               <span data-i18n="aiConfig.save">保存设置</span>
             </button>
@@ -130,7 +142,10 @@ export class AIConfigPanel {
     this.modalEl
       .querySelector('#ai-fetch-models-btn')
       ?.addEventListener('click', () => this.fetchModels());
-    this.modalEl.querySelector('#ai-save-btn')?.addEventListener('click', () => this.saveConfig());
+    this.modalEl.querySelector('#ai-config-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.saveConfig();
+    });
 
     this.setupComboboxEvents();
   }

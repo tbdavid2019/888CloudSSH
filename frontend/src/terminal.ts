@@ -1794,6 +1794,8 @@ export class SSHTerminal {
     // 指数退避需能铺满服务端完整的断线保持期，给用户留出切换网络的时间。
     if (this.resumeOnlyMode) {
       return (
+        this.canReconnect &&
+        !this.shareSessionEndedByServer &&
         this.shareResumeSupported &&
         Boolean(this.activeSessionId && this.activeResumeToken) &&
         (this.shareResumeDeadline === null || Date.now() < this.shareResumeDeadline)
@@ -1988,7 +1990,7 @@ export class SSHTerminal {
     }, delay);
   }
 
-  disconnect(): void {
+  disconnect(options: { resetDisplay?: boolean } = {}): void {
     this.reconnectAttempts = this.maxReconnectAttempts;
     this.setMobileSelectionMode(false);
     this.resetActiveConnection();
@@ -2002,8 +2004,10 @@ export class SSHTerminal {
     this.activeSessionId = null;
     this.activeResumeToken = null;
     this.targetHost = null;
-    this.scrollbar?.update();
-    this.resetTerminalDisplay();
+    if (options.resetDisplay !== false) {
+      this.scrollbar?.update();
+      this.resetTerminalDisplay();
+    }
   }
 
   dispose(): void {
@@ -2058,10 +2062,11 @@ export class SSHTerminal {
 
     let actualFilename = filename;
     if (!actualFilename) {
-      const host = this.lastConfig?.host || 'terminal';
-      const port = this.lastConfig?.port || '';
+      const rawHost = this.lastConfig?.host || this.lastHostInfo?.host || 'terminal';
+      const host = rawHost.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const port = this.lastConfig?.port || this.lastHostInfo?.port || '';
       const dateStr = new Date().toISOString().replace(/[:.]/g, '-');
-      actualFilename = `${host}_${port}_${dateStr}.txt`;
+      actualFilename = port ? `${host}_${port}_${dateStr}.txt` : `${host}_${dateStr}.txt`;
     }
 
     a.download = actualFilename;

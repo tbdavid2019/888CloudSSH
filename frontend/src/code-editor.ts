@@ -65,7 +65,7 @@ export interface RemoteEditorOptions {
 export interface RemoteEditorHandle {
   isDirty(): boolean;
   getContent(): string;
-  markSaved(): void;
+  markSaved(savedContent?: string): void;
   focus(): void;
   close(): void;
 }
@@ -323,7 +323,7 @@ class RemoteEditor implements RemoteEditorHandle {
             <h2 class="remote-editor__title"></h2>
             <span class="remote-editor__path"></span>
           </div>
-          <button type="button" class="remote-editor__close" data-i18n-title="common.close" aria-label="关闭">
+          <button type="button" class="remote-editor__close" data-i18n-title="common.close" data-i18n-aria-label="common.close" aria-label="${t('common.close')}">
             <span class="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
@@ -394,8 +394,8 @@ class RemoteEditor implements RemoteEditorHandle {
     return this.view.state.doc.toString();
   }
 
-  markSaved(): void {
-    this.baseline = this.view.state.doc.toString();
+  markSaved(savedContent?: string): void {
+    this.baseline = savedContent ?? this.view.state.doc.toString();
     this.updateStatus();
   }
 
@@ -446,13 +446,14 @@ class RemoteEditor implements RemoteEditorHandle {
       return;
     }
 
+    const snapshot = this.view.state.doc.toString();
     this.saving = true;
     this.saveButton.disabled = true;
     const savedLabel = this.saveButton.textContent;
     this.saveButton.textContent = t('sftp.editorSaving');
     try {
       const ok = await this.options.onSave();
-      if (ok) this.baseline = this.view.state.doc.toString();
+      if (ok) this.baseline = snapshot;
     } finally {
       this.saving = false;
       this.saveButton.disabled = this.options.readOnly || !this.isDirty();

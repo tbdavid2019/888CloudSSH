@@ -137,10 +137,10 @@ export class SnippetManager {
     this.panelContainer.style.transform = 'translateX(0)';
     this.deps.onStateChange?.();
 
+    window.addEventListener('keydown', this.keydownHandler);
     this.updateStorageBadge();
     await this.reload();
-
-    window.addEventListener('keydown', this.keydownHandler);
+    if (!this.visible) return;
 
     const searchInput = document.getElementById('snippet-search-input') as HTMLInputElement | null;
     searchInput?.focus();

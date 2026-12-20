@@ -230,7 +230,11 @@ export class MobileTerminalController {
       } catch {
         /* ignore */
       }
-      await document.exitFullscreen?.();
+      try {
+        await document.exitFullscreen?.();
+      } catch {
+        /* ignore */
+      }
       return;
     }
 

@@ -3000,7 +3000,8 @@ export class SSHSession {
   ): Promise<{ base_url: string; model: string; api_key: string } | null> {
     if (!this.env || !userDbTarget) return null;
     try {
-      const targetUserId = userId && userId !== 'anonymous' ? userId : this.userId || '1';
+      const targetUserId = userId && userId !== 'anonymous' ? userId : this.userId;
+      if (!targetUserId || targetUserId === 'anonymous') return null;
       const stub = this.env.USER_DB.get(this.env.USER_DB.idFromName(userDbTarget));
       const res = await stub.fetch(
         new Request(`http://internal/internal/ai-config/decrypt?user_id=${targetUserId}`)

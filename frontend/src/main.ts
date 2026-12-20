@@ -10,6 +10,7 @@ import {
   takeShareTokenFromLocation,
 } from './share-session';
 import { SnippetManager } from './snippet-manager';
+import { ScratchpadPanel } from './scratchpad-panel';
 import { TabManager } from './tab-manager';
 import type { SSHHostInfo, SSHTerminal } from './terminal';
 import {
@@ -38,6 +39,17 @@ const snippetManager = new SnippetManager({
   getTerminal: () => tabManager?.getActiveTab()?.terminal ?? null,
   isAuthenticated: () => isLoggedIn && !sharedSessionMode,
   onStateChange: () => syncDrawerSegmentedControl(),
+});
+const scratchpadPanel = new ScratchpadPanel({
+  isAuthenticated: () => isLoggedIn && !sharedSessionMode,
+  isAllowed: () => !sharedSessionMode,
+  onStateChange: (open) => {
+    const expanded = String(open);
+    document.getElementById('user-scratchpad-btn')?.setAttribute('aria-expanded', expanded);
+    document.getElementById('scratchpad-toggle-btn')?.setAttribute('aria-expanded', expanded);
+    document.getElementById('scratchpad-toggle-btn')?.classList.toggle('text-[var(--accent)]', open);
+    document.getElementById('user-scratchpad-btn')?.classList.toggle('text-[var(--accent)]', open);
+  },
 });
 
 function setUserSpaceMenuOpen(open: boolean): void {
@@ -170,9 +182,23 @@ function bindBackToTerminalButtons(): void {
       document.getElementById('terminal-section')?.classList.contains('hidden') ?? true;
     if (!terminalHidden) return;
     if (!tabManager?.hasAnyTab()) return;
-    const activeModal = document.getElementById('server-modal');
-    // 若服务器编辑弹窗打开，优先关闭弹窗而非返回终端
-    if (activeModal && !activeModal.classList.contains('hidden')) return;
+    // 若任一对话框或弹窗处于打开状态，优先交给弹窗处理 Esc
+    if (document.querySelector('dialog[open]')) return;
+    const modalIds = [
+      'server-modal',
+      'ai-config-modal',
+      'share-manager-modal',
+      'passkey-manager-modal',
+      'recovery-codes-manager-modal',
+    ];
+    if (
+      modalIds.some((id) => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      })
+    ) {
+      return;
+    }
     event.preventDefault();
     showTerminalSection();
   });
@@ -262,6 +288,13 @@ function showAuthSection(): void {
   document.getElementById('agent-toggle-btn')?.classList.add('hidden');
   document.getElementById('mobile-agent-btn')?.classList.add('hidden');
   document.getElementById('recovery-codes-btn')?.classList.add('hidden');
+  document.getElementById('passkey-btn')?.classList.add('hidden');
+  if (!sharedSessionMode) {
+    document.getElementById('user-scratchpad-btn')?.classList.remove('hidden');
+    document.getElementById('scratchpad-toggle-btn')?.classList.remove('hidden');
+    document.getElementById('mobile-scratchpad-btn')?.classList.remove('hidden');
+    scratchpadPanel.setServerContext(undefined, undefined);
+  }
 
   if (!connectionForm) {
     connectionForm = new ConnectionForm({
@@ -295,11 +328,14 @@ function showUserSpace(user: {
   document.getElementById('agent-toggle-btn')?.classList.remove('hidden');
   document.getElementById('mobile-agent-btn')?.classList.remove('hidden');
 
+  serverList?.dispose();
   serverList = new ServerList(
     user,
     // onLogout 回调
     () => {
       isLoggedIn = false;
+      scratchpadPanel.resetForAuthChange();
+      serverList?.dispose();
       serverList = null;
       if (tabManager) {
         tabManager.closeAllTabs();
@@ -354,6 +390,9 @@ function showOfflineUI(): void {
   if (isLoggedIn) {
     document.getElementById('user-space-section')?.classList.remove('hidden');
     document.getElementById('user-space-section')?.classList.add('flex');
+    requestAnimationFrame(() => {
+      userThemeSegmentedControl?.refresh();
+    });
   } else {
     showAuthSection();
   }
@@ -412,6 +451,10 @@ function showSharedTerminal(claim: ClaimedShare): void {
   document.getElementById('mobile-agent-btn')?.classList.add('hidden');
   document.getElementById('snippet-toggle-btn')?.classList.add('hidden');
   document.getElementById('mobile-snippets-btn')?.classList.add('hidden');
+  document.getElementById('user-scratchpad-btn')?.classList.add('hidden');
+  document.getElementById('scratchpad-toggle-btn')?.classList.add('hidden');
+  document.getElementById('mobile-scratchpad-btn')?.classList.add('hidden');
+  scratchpadPanel.resetForAuthChange();
   const tabBar = document.getElementById('tab-bar');
   if (tabBar) tabBar.style.display = 'none';
   const { terminal } = showTerminalWithNewTab(claim.serverName);
@@ -868,8 +911,18 @@ async function init(): Promise<void> {
   }
   initMobileDrawerButtons();
 
+  const toggleScratchpad = () => {
+    mobileTerminalController.hideMoreMenu();
+    scratchpadPanel.toggle();
+  };
+  document.getElementById('user-scratchpad-btn')?.addEventListener('click', toggleScratchpad);
+  document.getElementById('scratchpad-toggle-btn')?.addEventListener('click', toggleScratchpad);
+  document.getElementById('mobile-scratchpad-btn')?.addEventListener('click', toggleScratchpad);
+
   document.addEventListener('cloudssh:active-terminal-change', () => {
     snippetManager.close();
+    const activeTab = tabManager?.getActiveTab() ?? null;
+    scratchpadPanel.setServerContext(activeTab?.hostInfo?.serverId, activeTab?.label);
     syncDrawerSegmentedControl();
   });
 

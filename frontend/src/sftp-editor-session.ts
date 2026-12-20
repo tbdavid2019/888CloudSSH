@@ -200,6 +200,7 @@ export class SFTPEditorCoordinator {
     try {
       this.ctx.sendJSON({ type: 'sftp_edit_read', path });
       const result = await waiter.promise;
+      if (!this.ctx.isVisible()) return;
 
       if (!result.ok) {
         if (result.errorMessage) {
@@ -286,6 +287,7 @@ export class SFTPEditorCoordinator {
     const content = session.handle.getContent();
 
     const remote = await this.statRemote(session.path);
+    if (!this.ctx.isVisible() || this.activeEditor !== session) return false;
     if (remote.ok) {
       if (remote.mtime !== session.mtime || remote.size !== session.size) {
         const overwrite = await confirmAction({
@@ -332,6 +334,7 @@ export class SFTPEditorCoordinator {
     }
 
     const after = await this.statRemote(session.path);
+    if (this.activeEditor !== session) return false;
     if (after.ok) {
       session.mtime = after.mtime;
       session.size = after.size;
@@ -339,7 +342,7 @@ export class SFTPEditorCoordinator {
       session.mtime = -1;
       session.size = -1;
     }
-    session.handle.markSaved();
+    session.handle.markSaved(content);
     notify(t('sftp.editorSaved', { name: session.filename }), { variant: 'success' });
     return true;
   }
@@ -435,7 +438,7 @@ export class SFTPEditorCoordinator {
   resetEditState(): void {
     this.closeActiveEditor();
     if (this.editReadWaiter) {
-      this.rejectEditRead(t('sftp.disconnected'));
+      this.rejectEditRead('');
     }
     if (this.statWaiter) {
       this.resolveStatWaiter(null);

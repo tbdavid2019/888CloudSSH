@@ -253,6 +253,26 @@
               <!-- 动态渲染：头像 + 用户名 -->
             </div>
             <button
+              id="user-scratchpad-btn"
+              type="button"
+              class="user-space-menu-action hover:opacity-80 transition-opacity cursor-pointer p-1 flex items-center justify-center"
+              data-i18n-title="scratchpad.title"
+              data-i18n-aria-label="scratchpad.title"
+              title="便利贴"
+              aria-label="便利贴"
+              aria-expanded="false"
+            >
+              <span
+                class="material-symbols-outlined"
+                aria-hidden="true"
+                style="font-variation-settings: &quot;FILL&quot; 0"
+                >sticky_note_2</span
+              >
+              <span class="user-space-action-label" data-i18n="scratchpad.title"
+                >便利贴</span
+              >
+            </button>
+            <button
               id="ai-config-btn"
               class="user-space-menu-action hover:opacity-80 transition-opacity cursor-pointer p-1 flex items-center justify-center"
               data-i18n-title="agent.settings"
@@ -537,7 +557,7 @@
           class="user-space-footer px-6 py-0 flex justify-between items-center z-50 bg-elevated border-t border-outline-variant text-xs h-8"
         >
           <div
-            class="user-space-footer-source text-secondary-container opacity-60"
+            class="user-space-footer-source text-secondary-container opacity-85"
           >
             © <span id="user-copyright-year"></span> CLOUD_SSH_TERMINAL<span
               class="user-space-footer-url"
@@ -547,7 +567,7 @@
           </div>
           <div class="flex gap-4">
             <a
-              class="text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity"
+              class="text-on-surface-variant opacity-85 hover:opacity-100 transition-opacity"
               href="https://github.com/tbdavid2019/888CloudSSH"
               data-i18n="common.documentation"
               >文档</a
@@ -973,7 +993,7 @@
               accept=".json"
               class="hidden"
             />
-            <div id="terminal-drawer-segmented-bar" class="desktop-terminal-action drawer-segmented-bar" role="tablist" aria-label="抽屉功能切换">
+            <div id="terminal-drawer-segmented-bar" class="desktop-terminal-action drawer-segmented-bar" role="tablist" data-i18n-aria-label="terminal.drawer.switch" aria-label="抽屉功能切换">
               <div class="drawer-segmented-lens"></div>
               <button
                 id="sftp-toggle-btn"
@@ -1028,37 +1048,66 @@
               </button>
             </div>
             <button
+              id="scratchpad-toggle-btn"
+              type="button"
+              class="desktop-terminal-action hover:opacity-80 transition-opacity cursor-pointer p-1 flex items-center justify-center"
+              data-i18n-title="scratchpad.title"
+              data-i18n-aria-label="scratchpad.title"
+              aria-label="便利贴"
+              aria-expanded="false"
+              title="便利贴"
+            >
+              <span
+                class="material-symbols-outlined"
+                aria-hidden="true"
+                style="font-variation-settings: &quot;FILL&quot; 0"
+                >sticky_note_2</span
+              >
+            </button>
+            <button
               id="search-btn"
+              type="button"
               class="desktop-terminal-action hover:opacity-80 transition-opacity cursor-pointer p-1 flex items-center justify-center"
               data-i18n-title="terminal.search"
+              data-i18n-aria-label="terminal.search"
+              aria-label="搜索（Ctrl+Shift+F）"
               title="搜索（Ctrl+Shift+F）"
             >
               <span
                 class="material-symbols-outlined"
+                aria-hidden="true"
                 style="font-variation-settings: &quot;FILL&quot; 0"
                 >search</span
               >
             </button>
             <button
               id="export-btn"
+              type="button"
               class="desktop-terminal-action hover:opacity-80 transition-opacity cursor-pointer p-1 flex items-center justify-center"
               data-i18n-title="terminal.export"
+              data-i18n-aria-label="terminal.export"
+              aria-label="导出终端日志"
               title="导出终端日志"
             >
               <span
                 class="material-symbols-outlined"
+                aria-hidden="true"
                 style="font-variation-settings: &quot;FILL&quot; 0"
                 >download</span
               >
             </button>
             <button
               id="disconnect-btn"
+              type="button"
               class="hover:opacity-80 transition-opacity cursor-pointer p-1 flex items-center justify-center"
               data-i18n-title="terminal.disconnect"
+              data-i18n-aria-label="terminal.disconnect"
+              aria-label="断开连接"
               title="断开连接"
             >
               <span
                 class="material-symbols-outlined"
+                aria-hidden="true"
                 style="font-variation-settings: &quot;FILL&quot; 0"
                 >power_settings_new</span
               >
@@ -1106,6 +1155,11 @@
                 >terminal</span
               ><span data-i18n="snippets.title">Command snippets</span>
             </button>
+            <button id="mobile-scratchpad-btn" type="button">
+              <span class="material-symbols-outlined" aria-hidden="true"
+                >sticky_note_2</span
+              ><span data-i18n="scratchpad.title">便利贴</span>
+            </button>
             <button id="mobile-sftp-btn" type="button">
               <span class="material-symbols-outlined" aria-hidden="true"
                 >folder_open</span
@@ -1144,11 +1198,14 @@
           <!-- 由 TabManager 动态渲染标签 -->
           <button
             id="new-tab-btn"
+            type="button"
             class="tab-new-btn"
             data-i18n-title="terminal.newConnection"
+            data-i18n-aria-label="terminal.newConnection"
+            aria-label="新建连接"
             title="新建连接"
           >
-            <span class="material-symbols-outlined" style="font-size: 16px"
+            <span class="material-symbols-outlined" aria-hidden="true" style="font-size: 16px"
               >add</span
             >
           </button>
@@ -1322,13 +1379,13 @@
         <footer
           class="terminal-footer px-6 py-0 flex justify-between items-center z-50 bg-elevated border-t border-outline-variant text-xs h-8 shrink-0"
         >
-          <div class="text-secondary-container opacity-60">
+          <div class="text-secondary-container opacity-85">
             © <span id="copyright-year"></span> CLOUD_SSH_TERMINAL -
             https://github.com/tbdavid2019/888CloudSSH
           </div>
           <div class="flex gap-4">
             <a
-              class="text-on-surface-variant opacity-60 hover:opacity-100 transition-opacity"
+              class="text-on-surface-variant opacity-85 hover:opacity-100 transition-opacity"
               href="https://github.com/tbdavid2019/888CloudSSH"
               data-i18n="common.documentation"
               >文档</a

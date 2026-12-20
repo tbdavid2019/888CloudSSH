@@ -145,7 +145,10 @@ export class ServerList {
   private currentPage = 1;
   private pageSize = currentServerPageSize();
   private sharingEnabled = false;
+  private serversLoadError = false;
   private readonly shareManager = new ShareManager();
+  private readonly eventsController = new AbortController();
+  private localeCleanup: (() => void) | null = null;
 
   constructor(
     user: UserInfo,
@@ -155,8 +158,14 @@ export class ServerList {
     this.user = user;
     this.onLogout = onLogout;
     this.onConnect = onConnect;
-    onLocaleChange(() => this.renderServerGrid());
-    this.init();
+    this.localeCleanup = onLocaleChange(() => this.renderServerGrid());
+    void this.init();
+  }
+
+  dispose(): void {
+    this.eventsController.abort();
+    this.localeCleanup?.();
+    this.localeCleanup = null;
   }
 
   private async init(): Promise<void> {
@@ -203,7 +212,7 @@ export class ServerList {
     } else {
       const avatarDiv = document.createElement('div');
       avatarDiv.className =
-        'user-avatar w-8 h-8 rounded-full bg-[var(--accent)] text-black font-bold flex items-center justify-center text-xs select-none';
+        'user-avatar w-8 h-8 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-bold flex items-center justify-center text-xs select-none';
       avatarDiv.textContent = displayName[0].toUpperCase();
       container.appendChild(avatarDiv);
     }
@@ -241,26 +250,30 @@ export class ServerList {
     if (document.getElementById('recovery-codes-manager-modal')) return;
 
     const overlay = document.createElement('div');
-    overlay.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm';
+    overlay.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm';
+    overlay.style.backgroundColor = 'var(--modal-overlay)';
     overlay.id = 'recovery-codes-manager-modal';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'recovery-codes-manager-title');
 
     // pi-lens-ignore: no-inner-html
     overlay.innerHTML = `
       <div class="cyber-box w-full max-w-md p-6 relative shadow-2xl bg-surface border border-dim text-on-surface">
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2 text-[var(--accent)]">
-            <span class="material-symbols-outlined" style="font-size: 24px;">shield</span>
-            <h3 class="text-sm font-bold tracking-[0.1em] uppercase" data-i18n="auth.manageRecoveryCodes">${t('auth.manageRecoveryCodes')}</h3>
+            <span class="material-symbols-outlined" style="font-size: 24px;" aria-hidden="true">shield</span>
+            <h3 id="recovery-codes-manager-title" class="text-sm font-bold tracking-[0.1em] uppercase" data-i18n="auth.manageRecoveryCodes">${t('auth.manageRecoveryCodes')}</h3>
           </div>
           <button id="close-recovery-manager-x" class="text-muted hover:text-on-surface p-1 transition-colors cursor-pointer" type="button" aria-label="${t('common.close')}">
-            <span class="material-symbols-outlined text-sm">close</span>
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">close</span>
           </button>
         </div>
 
         <div id="recovery-manager-body" class="py-2">
           <div class="flex items-center justify-center py-6 text-muted">
-            <span class="material-symbols-outlined animate-spin mr-2">progress_activity</span>
-            <span class="text-xs">Loading...</span>
+            <span class="material-symbols-outlined animate-spin mr-2" aria-hidden="true">progress_activity</span>
+            <span class="text-xs">${t('common.loading')}</span>
           </div>
         </div>
       </div>
@@ -279,6 +292,9 @@ export class ServerList {
       overlay.remove();
     };
 
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) close();
+    });
     overlay.querySelector('#close-recovery-manager-x')?.addEventListener('click', close);
 
     try {
@@ -292,7 +308,7 @@ export class ServerList {
         ? (data.remaining > 0
             ? t('auth.recoveryCodesActiveCount', { remaining: String(data.remaining), total: String(data.total) })
             : `<span class="text-error font-bold">${t('auth.noRecoveryCodesLeft')}</span>`)
-        : `<span class="text-warning font-bold">${t('auth.notEnrolledRecovery')}</span>`;
+        : `<span class="text-[var(--accent-secondary)] font-bold">${t('auth.notEnrolledRecovery')}</span>`;
 
       // pi-lens-ignore: no-inner-html
       bodyEl.innerHTML = `
@@ -330,6 +346,7 @@ export class ServerList {
         });
         if (!confirmed) return;
 
+        const originalHtml = regenBtn.innerHTML;
         regenBtn.disabled = true;
         regenBtn.textContent = t('auth.regenerating');
 
@@ -352,7 +369,8 @@ export class ServerList {
           const errorMsg = err instanceof Error ? err.message : 'Regeneration failed';
           notify(errorMsg, { variant: 'danger' });
           regenBtn.disabled = false;
-          regenBtn.textContent = data.enrolled ? t('auth.regenerateCodes') : t('auth.generateCodes');
+          // pi-lens-ignore: no-inner-html
+          regenBtn.innerHTML = originalHtml;
         }
       });
     } catch {
@@ -371,8 +389,9 @@ export class ServerList {
   // ==================== 事件绑定 ====================
 
   private bindEvents(): void {
+    const signal = this.eventsController.signal;
     // 退出登录
-    document.getElementById('logout-btn')?.addEventListener('click', () => this.logout());
+    document.getElementById('logout-btn')?.addEventListener('click', () => this.logout(), { signal });
 
     // Touch ID / Passkey 管理
     this.bindPasskeyButton();
@@ -383,27 +402,35 @@ export class ServerList {
     // 添加服务器按钮
     document
       .getElementById('add-server-btn')
-      ?.addEventListener('click', () => this.showModal('add'));
+      ?.addEventListener('click', () => this.showModal('add'), { signal });
     document
       .getElementById('empty-add-btn')
-      ?.addEventListener('click', () => this.showModal('add'));
+      ?.addEventListener('click', () => this.showModal('add'), { signal });
 
     const searchInput = document.getElementById('server-search') as HTMLInputElement | null;
     const clearSearchButton = document.getElementById('server-search-clear');
-    searchInput?.addEventListener('input', () => {
-      this.searchQuery = searchInput.value;
-      this.currentPage = 1;
-      this.renderServerGrid();
-    });
-    clearSearchButton?.addEventListener('click', () => {
-      this.searchQuery = '';
-      this.currentPage = 1;
-      if (searchInput) {
-        searchInput.value = '';
-        searchInput.focus();
-      }
-      this.renderServerGrid();
-    });
+    searchInput?.addEventListener(
+      'input',
+      () => {
+        this.searchQuery = searchInput.value;
+        this.currentPage = 1;
+        this.renderServerGrid();
+      },
+      { signal }
+    );
+    clearSearchButton?.addEventListener(
+      'click',
+      () => {
+        this.searchQuery = '';
+        this.currentPage = 1;
+        if (searchInput) {
+          searchInput.value = '';
+          searchInput.focus();
+        }
+        this.renderServerGrid();
+      },
+      { signal }
+    );
 
     (document.getElementById('server-tag-filter') as HTMLSelectElement | null)?.addEventListener(
       'change',
@@ -411,60 +438,81 @@ export class ServerList {
         this.selectedTag = (event.target as HTMLSelectElement).value;
         this.currentPage = 1;
         this.renderServerGrid();
-      }
+      },
+      { signal }
     );
-    document.getElementById('server-page-prev')?.addEventListener('click', () => {
-      this.currentPage--;
-      this.renderServerGrid();
-    });
-    document.getElementById('server-page-next')?.addEventListener('click', () => {
-      this.currentPage++;
-      this.renderServerGrid();
-    });
+    document.getElementById('server-page-prev')?.addEventListener(
+      'click',
+      () => {
+        this.currentPage--;
+        this.renderServerGrid();
+      },
+      { signal }
+    );
+    document.getElementById('server-page-next')?.addEventListener(
+      'click',
+      () => {
+        this.currentPage++;
+        this.renderServerGrid();
+      },
+      { signal }
+    );
 
     // Modal 关闭
-    document.getElementById('modal-close-btn')?.addEventListener('click', () => this.hideModal());
-    document.getElementById('modal-backdrop')?.addEventListener('click', () => this.hideModal());
-    document.getElementById('server-modal')?.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        this.hideModal();
-      }
+    document.getElementById('modal-close-btn')?.addEventListener('click', () => this.hideModal(), {
+      signal,
     });
+    document.getElementById('modal-backdrop')?.addEventListener('click', () => this.hideModal(), {
+      signal,
+    });
+    document.getElementById('server-modal')?.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          this.hideModal();
+        }
+      },
+      { signal }
+    );
 
     // Modal 提交
     document.getElementById('server-form')?.addEventListener('submit', (event) => {
       event.preventDefault();
       void this.handleSubmit();
-    });
+    }, { signal });
 
     // Modal 认证方式切换
     document
       .getElementById('modal-auth-tab-password')
-      ?.addEventListener('click', () => this.setModalAuthMode('password'));
+      ?.addEventListener('click', () => this.setModalAuthMode('password'), { signal });
     document
       .getElementById('modal-auth-tab-key')
-      ?.addEventListener('click', () => this.setModalAuthMode('key'));
+      ?.addEventListener('click', () => this.setModalAuthMode('key'), { signal });
     document
       .getElementById('modal-transport-tab-direct')
-      ?.addEventListener('click', () => this.setModalTransportMode('direct'));
+      ?.addEventListener('click', () => this.setModalTransportMode('direct'), { signal });
     document
       .getElementById('modal-transport-tab-tunnel')
-      ?.addEventListener('click', () => this.setModalTransportMode('cf_tunnel'));
+      ?.addEventListener('click', () => this.setModalTransportMode('cf_tunnel'), { signal });
     document
       .getElementById('server-jump-host')
-      ?.addEventListener('change', () => this.updateRegionControls());
+      ?.addEventListener('change', () => this.updateRegionControls(), { signal });
     document
       .getElementById('server-cf-clear-secret-btn')
-      ?.addEventListener('click', () => this.handleClearCfSecret());
-    document.getElementById('server-cf-client-secret')?.addEventListener('input', () => {
-      this.clearCfAccessClientSecret = false;
-      const statusEl = document.getElementById('server-cf-secret-status');
-      if (statusEl) {
-        statusEl.textContent = '';
-        statusEl.classList.add('hidden');
-      }
-    });
+      ?.addEventListener('click', () => this.handleClearCfSecret(), { signal });
+    document.getElementById('server-cf-client-secret')?.addEventListener(
+      'input',
+      () => {
+        this.clearCfAccessClientSecret = false;
+        const statusEl = document.getElementById('server-cf-secret-status');
+        if (statusEl) {
+          statusEl.textContent = '';
+          statusEl.classList.add('hidden');
+        }
+      },
+      { signal }
+    );
   }
 
   // ==================== 数据获取 ====================
@@ -478,10 +526,11 @@ export class ServerList {
         ...server,
         tags: Array.isArray(server.tags) ? server.tags : [],
       }));
+      this.serversLoadError = false;
       this.renderServerGrid();
     } catch (e) {
       console.error('Failed to fetch servers:', e);
-      this.servers = [];
+      this.serversLoadError = true;
       this.renderServerGrid();
     }
   }
@@ -509,6 +558,38 @@ export class ServerList {
     const tagFilter = document.getElementById('server-tag-filter') as HTMLSelectElement | null;
     const pagination = document.getElementById('server-pagination');
     if (!grid || !emptyState || !searchWrapper || !searchEmptyState) return;
+
+    if (this.serversLoadError) {
+      searchWrapper.classList.add('hidden');
+      pagination?.classList.add('hidden');
+      pagination?.classList.remove('flex');
+      searchEmptyState.classList.add('hidden');
+      searchEmptyState.classList.remove('flex');
+      emptyState.classList.add('hidden');
+      emptyState.classList.remove('flex');
+      grid.innerHTML = '';
+      const errorBox = document.createElement('div');
+      errorBox.className =
+        'col-span-full flex flex-col items-center justify-center py-16 px-4 text-center cyber-box border border-[var(--error)]/40';
+      const icon = document.createElement('span');
+      icon.className = 'material-symbols-outlined text-[var(--error)] mb-3';
+      icon.style.fontSize = '36px';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = 'cloud_off';
+      const msg = document.createElement('p');
+      msg.className = 'text-xs text-[var(--error)] mb-4';
+      msg.textContent = t('server.loadError');
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'cyber-button px-4 py-2 text-xs font-bold tracking-[0.1em] uppercase';
+      retryBtn.textContent = t('sftp.refresh');
+      retryBtn.addEventListener('click', () => {
+        void this.fetchServers();
+      });
+      errorBox.append(icon, msg, retryBtn);
+      grid.appendChild(errorBox);
+      return;
+    }
 
     if (this.servers.length === 0) {
       grid.innerHTML = '';

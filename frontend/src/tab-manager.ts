@@ -330,6 +330,7 @@ export class TabManager {
    * 每项使用 try...catch 隔离，防止单一会话异常阻断其他会话的正常释放。
    */
   disconnectAllForUnload(): void {
+    this.hideTabContextMenu();
     for (const tab of this.tabs.values()) {
       try {
         tab.sftpPanel?.dispose();
@@ -342,7 +343,7 @@ export class TabManager {
         /* best-effort cleanup on unload */
       }
       try {
-        tab.terminal.disconnect();
+        tab.terminal.disconnect({ resetDisplay: false });
       } catch {
         /* best-effort cleanup on unload */
       }
@@ -618,15 +619,35 @@ export class TabManager {
 
     document.body.appendChild(menu);
 
+    // Clamp menu within viewport bounds
+    const menuRect = menu.getBoundingClientRect();
+    if (menuRect.right > window.innerWidth) {
+      menu.style.left = `${Math.max(0, window.innerWidth - menuRect.width - 4)}px`;
+    }
+    if (menuRect.bottom > window.innerHeight) {
+      menu.style.top = `${Math.max(0, window.innerHeight - menuRect.height - 4)}px`;
+    }
+
     const closeHandler = (e: MouseEvent) => {
       if (!menu.contains(e.target as Node)) {
+        this.hideTabContextMenu();
+      }
+    };
+    const keyCloseHandler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
         this.hideTabContextMenu();
       }
     };
     // capture 阶段挂载，确保菜单项等内部 stopPropagation 不影响包含性判断；
     // setTimeout(0) 避开部分平台 contextmenu 后紧跟的合成 click
     this.tabCtxCloseHandler = closeHandler;
-    setTimeout(() => document.addEventListener('click', closeHandler, true), 0);
+    window.addEventListener('keydown', keyCloseHandler);
+    (menu as HTMLElement & { _keyClose?: (e: KeyboardEvent) => void })._keyClose = keyCloseHandler;
+    setTimeout(() => {
+      if (this.tabCtxCloseHandler === closeHandler) {
+        document.addEventListener('click', closeHandler, true);
+      }
+    }, 0);
   }
 
   private hideTabContextMenu(): void {
@@ -635,7 +656,12 @@ export class TabManager {
       document.removeEventListener('click', this.tabCtxCloseHandler, true);
       this.tabCtxCloseHandler = null;
     }
-    const existing = document.getElementById('tab-context-menu');
+    const existing = document.getElementById('tab-context-menu') as
+      | (HTMLElement & { _keyClose?: (e: KeyboardEvent) => void })
+      | null;
+    if (existing?._keyClose) {
+      window.removeEventListener('keydown', existing._keyClose);
+    }
     existing?.remove();
   }
 

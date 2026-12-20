@@ -35,6 +35,7 @@ export const SAFE_UI_THEME_PROPERTIES = [
   '--border-strong',
   '--error',
   '--error-bg',
+  '--on-error',
   '--on-accent',
   '--surface-dot',
   '--scrollbar-track',

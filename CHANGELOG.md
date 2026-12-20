@@ -2,6 +2,32 @@
 
 888CloudSSH 的變更紀錄使用日期，不使用版本號。
 
+## 2026-12-20
+
+### Added
+
+- 新增極簡非模態「便利貼（Scratchpad）」功能：
+  - 共享校驗模式 (`src/note-schema.ts`)：支援 `global` 與 `server:<id>` 範圍及 8000 Unicode 碼點上限。
+  - 後端加密儲存與路由 (`src/worker/user-db.ts`、`src/worker/index.ts`)：於 `UserDBDO` 新增 `user_notes` 資料表並重用 `encryptCredential()` / `decryptCredential()` 加密儲存，提供 `GET`/`PUT /api/notes`（需登入、`PUT` 檢核同源、伺服器刪除時連動清理）。
+  - 前端雙後端儲存 (`frontend/src/note-store.ts`) 與非模態浮動面板 (`frontend/src/scratchpad-panel.ts`)：匿名使用 `localStorage`（支援跨分頁 `storage` 同步），登入自動同步雲端；支援全域／目前主機雙分頁、500ms 防抖自動儲存、狀態指示、複製、匯出 `.txt`、確認清空、重用 `isSensitiveKeyOrValue()` 被動敏感內容提醒（絕不注入 AI Agent prompt），行動版自適應為 bottom sheet，並於分享會話 (`sharedSessionMode`) 完整隱藏隔離。
+  - 新增 `scratchpad.*` 三語系詞條與單元／E2E 測試 (`tests/note-schema.test.ts`、`tests/worker/user-db-notes.test.ts`、`tests/e2e/scratchpad.spec.ts`)。
+
+### Security
+
+- Email OTP 路由 (`src/worker/email-auth-route.ts`) 移除預設硬編碼 HMAC fallback，並限定僅在 `DEBUG_MODE=true` 時允許未設定寄信服務並回傳 `debug_code`，否則 fail closed 回傳 `503`。
+- `UserDBDO` (`src/worker/user-db.ts`) 移除 `ai_configs` 查詢的跨使用者 `LIMIT 1` fallback，`/internal/ai-config/decrypt` 缺漏或無效 `user_id` 改回 `400`；`SSHSessionDO.fetchAgentAIConfig()` (`src/worker/ssh-session.ts`) 移除預設 `'1'` fallback。
+- `handleShareSSHConnection()` (`src/worker/index.ts`) 補齊與 token 連線一致的 `githubId` / `accountId` 判斷，避免 `GITHUB_ALLOWED_USER_IDS` 誤擋 Email / Passkey 帳戶建立的分享。
+
+### Fixed
+
+- 修正主題與元件樣式令牌缺漏及低對比問題：補齊 `--bg-hover`、`--on-error`（同步至 `src/theme-schema.ts` 與 `docs/theme-editor/index.html`），提升 Cyberpunk (`#3c4b36` → `#76946b`) 與 Standard Dark (`#7d8590` → `#8d97a3`) `--text-dim` 對比度，修正 Agent 確認／儲存按鈕、伺服器頭像文字對比，以及 SFTP 截斷警告、Agent 恢復晶片與抽屜關閉／取消按鈕的未定義 CSS 變數與未映射 Tailwind 類別。
+- 修正無障礙、焦點與動態偏好：補齊分段切換器／搜尋／標籤重新命名／行內編輯／思考折疊列 `:focus-visible` 樣式、`.tab-close` `:focus-within` 顯示、`.agent-user-action-btn` 觸控尺寸、行動版頁尾字級（`10px` → `11px`）、終端與 SFTP 工具列按鈕 `type="button"` / `aria-label` / `aria-hidden`、AI 設定視窗與救援碼管理視窗對話框語意／`Escape` 關閉／`<label for>`／`Enter` 送出，以及擴充 `prefers-reduced-motion` 與 `data-ui-motion="none"` 支援。
+- 修正多項前端狀態與資源洩漏：`ServerList` 失敗不再誤顯示空狀態（新增錯誤提示與重試按鈕並支援 `dispose()` 清理監聽器）、登出時隱藏 `#passkey-btn`、全域 `Escape` 避開所有開啟中的對話框／彈窗、`showOfflineUI()` 校準主題分段控制項、`TabManager` 卸載跳過重置畫面並修正分頁右鍵選單視窗邊界裁切與 `Escape` 關閉。
+- 修正 `SFTPPanel` 隱藏時重複開啟 WebSocket、過期 socket callback 汙染狀態、右鍵選單監聽器洩漏與未轉義文字、括號檔名進度文字損毀、新建檔案重複 `refresh()`、刪除錯誤被清空；修正 `RemoteEditor` 儲存期間編輯被靜默標記已儲存與 `SFTPEditorCoordinator` 關閉後彈出過期提示。
+- 修正分享恢復模式 `resumeOnlyMode` 未檢查 `canReconnect` / `shareSessionEndedByServer`、`exportToFile()` 忽略 `lastHostInfo`、捲軸隱藏未取消 `rAF` 與 `alt-mode` 殘留 ARIA 屬性、`ui-feedback` CJK IME 選字按 Enter 誤送出、`SnippetManager` 非同步開啟競態、`mobile-terminal` 退出全螢幕例外處理，以及分段控制項初始化旗標與事件清理。
+- 移除 `UserDBDO` 對已刪除舊表 `server_memories` / `server_task_checkpoints` 的殘留 `DELETE` 區塊。
+- 新增 `server.loadError` 與 `terminal.drawer.switch` 三語系詞條，並替換部分硬編碼文案。
+
 ## 2026-12-09
 
 ### Security

@@ -138,14 +138,16 @@ export class LiquidSegmentedDrawerControl {
     const left = btnRect.left - segRect.left;
     const right = btnRect.right - segRect.left;
     const center = (left + right) / 2;
-    const movingRight = this.lastCenter === null ? true : center > this.lastCenter;
+    const isInitial = this.lastCenter === null;
+    const movingRight = isInitial ? true : center > this.lastCenter!;
     this.lastCenter = center;
 
     const reduceMotion =
-      typeof window !== 'undefined' &&
-      (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+      (typeof window !== 'undefined' &&
+        (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)) ||
+      document.documentElement.dataset.uiMotion === 'none';
 
-    if (!animate || reduceMotion || this.lastCenter === null) {
+    if (!animate || reduceMotion || isInitial) {
       this.leftSpring.value = left;
       this.leftSpring.target = left;
       this.leftSpring.velocity = 0;

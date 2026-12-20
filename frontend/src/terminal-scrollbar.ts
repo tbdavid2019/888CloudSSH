@@ -255,7 +255,14 @@ export class TerminalScrollbar {
     this.rootEl.classList.toggle('visible', visible);
     this.rootEl.classList.toggle('hidden-scrollbar', !visible);
     this.rootEl.classList.toggle('alt-mode', isAlt);
-    if (!visible || this.updateFrame !== null) return;
+    if (!visible) {
+      if (this.updateFrame !== null) {
+        cancelAnimationFrame(this.updateFrame);
+        this.updateFrame = null;
+      }
+      return;
+    }
+    if (this.updateFrame !== null) return;
 
     this.updateFrame = requestAnimationFrame(() => {
       this.updateFrame = null;
@@ -274,6 +281,9 @@ export class TerminalScrollbar {
       const thumbHeight = Math.min(trackHeight, 36);
       const top = Math.max(0, Math.floor((trackHeight - thumbHeight) / 2));
       this.updateThumbPosition(top, thumbHeight);
+      this.rootEl.removeAttribute('aria-valuemin');
+      this.rootEl.removeAttribute('aria-valuemax');
+      this.rootEl.removeAttribute('aria-valuenow');
       this.thumbEl.title = `${t('terminal.scrollUp')} / ${t('terminal.scrollDown')}`;
       return;
     }

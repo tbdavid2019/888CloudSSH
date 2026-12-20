@@ -1,3 +1,4 @@
+import { normalizeNoteContent, parseNoteScope } from '../note-schema';
 import {
   MAX_SERVER_KNOWLEDGE,
   MAX_SERVER_WORK_LOGS,
@@ -228,6 +229,14 @@ export class UserDBDO {
       );
 
       CREATE INDEX IF NOT EXISTS idx_command_snippets_user ON command_snippets(user_id);
+
+      CREATE TABLE IF NOT EXISTS user_notes (
+        user_id     INTEGER NOT NULL REFERENCES users(id),
+        scope_key   TEXT NOT NULL,
+        content_enc TEXT NOT NULL DEFAULT '',
+        updated_at  INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (user_id, scope_key)
+      );
 
       CREATE TABLE IF NOT EXISTS ssh_shares (
         id                  TEXT PRIMARY KEY,
@@ -521,6 +530,20 @@ export class UserDBDO {
         if (request.method === 'DELETE') return this.handleDeleteSnippet(snippetId, request);
       }
 
+      // --- 草稿便条（Scratchpad）---
+      if (path === '/internal/notes' && request.method === 'GET') {
+        const userIdStr = url.searchParams.get('user_id');
+        if (!userIdStr) return Response.json({ error: 'Missing user_id' }, { status: 400 });
+        const userId = parseInt(userIdStr, 10);
+        if (!Number.isInteger(userId) || userId <= 0) {
+          return Response.json({ error: 'Invalid user_id' }, { status: 400 });
+        }
+        return this.handleGetNote(userId, url.searchParams.get('scope'));
+      }
+      if (path === '/internal/notes' && request.method === 'PUT') {
+        return this.handlePutNote(request);
+      }
+
       // --- AI 配置管理 ---
       if (path === '/internal/ai-config' && request.method === 'GET') {
         const userIdStr = url.searchParams.get('user_id');
@@ -534,8 +557,11 @@ export class UserDBDO {
       }
       if (path === '/internal/ai-config/decrypt' && request.method === 'GET') {
         const userIdStr = url.searchParams.get('user_id');
-        const parsedId = userIdStr ? parseInt(userIdStr, 10) : NaN;
-        const userId = Number.isInteger(parsedId) && parsedId > 0 ? parsedId : 1;
+        if (!userIdStr) return Response.json({ error: 'Missing user_id' }, { status: 400 });
+        const userId = parseInt(userIdStr, 10);
+        if (!Number.isInteger(userId) || userId <= 0) {
+          return Response.json({ error: 'Invalid user_id' }, { status: 400 });
+        }
         return this.handleGetAIConfigDecrypted(userId);
       }
 
@@ -978,16 +1004,6 @@ export class UserDBDO {
     if (hostChanged || portChanged) {
       // 主机地址或端口可能指向另一台 SSH 服务，旧 OS 结果与工作记忆不可继续复用。
       updates.push('os = NULL');
-      try {
-        this.db.exec('DELETE FROM server_memories WHERE server_id = ?', serverId);
-      } catch {
-        /* ignore */
-      }
-      try {
-        this.db.exec('DELETE FROM server_task_checkpoints WHERE server_id = ?', serverId);
-      } catch {
-        /* ignore */
-      }
       this.db.exec('DELETE FROM server_work_logs WHERE server_id = ?', serverId);
       this.db.exec('DELETE FROM server_knowledge WHERE server_id = ?', serverId);
     }
@@ -1136,18 +1152,13 @@ export class UserDBDO {
       );
     }
 
-    try {
-      this.db.exec('DELETE FROM server_memories WHERE server_id = ?', serverId);
-    } catch {
-      /* ignore if legacy table was already dropped */
-    }
-    try {
-      this.db.exec('DELETE FROM server_task_checkpoints WHERE server_id = ?', serverId);
-    } catch {
-      /* ignore */
-    }
     this.db.exec('DELETE FROM server_work_logs WHERE server_id = ?', serverId);
     this.db.exec('DELETE FROM server_knowledge WHERE server_id = ?', serverId);
+    this.db.exec(
+      'DELETE FROM user_notes WHERE user_id = ? AND scope_key = ?',
+      body.user_id,
+      `server:${serverId}`
+    );
     this.db.exec('DELETE FROM servers WHERE id = ?', serverId);
     return Response.json({ success: true });
   }
@@ -1946,19 +1957,115 @@ export class UserDBDO {
     return Response.json({ success: true });
   }
 
+  // ==================== 草稿便条（Scratchpad）====================
+
+  private async handleGetNote(userId: number, rawScope: string | null): Promise<Response> {
+    const scopeResult = parseNoteScope(rawScope);
+    if (!scopeResult.ok) {
+      return Response.json({ error: scopeResult.error }, { status: 400 });
+    }
+    if (scopeResult.serverId !== undefined) {
+      const serverRows = this.query<UserIdRow>(
+        'SELECT user_id FROM servers WHERE id = ?',
+        scopeResult.serverId
+      );
+      if (serverRows.length === 0) {
+        return Response.json({ error: 'Server not found' }, { status: 404 });
+      }
+      if (serverRows[0].user_id !== userId) {
+        return Response.json({ error: 'Forbidden' }, { status: 403 });
+      }
+    }
+
+    const rows = this.query<{ content_enc: string; updated_at: number }>(
+      'SELECT content_enc, updated_at FROM user_notes WHERE user_id = ? AND scope_key = ?',
+      userId,
+      scopeResult.scope
+    );
+    if (rows.length === 0 || !rows[0].content_enc) {
+      return Response.json({ scope: scopeResult.scope, content: '', updated_at: 0 });
+    }
+
+    const content = await this.decryptCredential(rows[0].content_enc, userId);
+    return Response.json({
+      scope: scopeResult.scope,
+      content,
+      updated_at: Number(rows[0].updated_at) || 0,
+    });
+  }
+
+  private async handlePutNote(request: Request): Promise<Response> {
+    const body = await request.json<{
+      user_id?: unknown;
+      scope?: unknown;
+      content?: unknown;
+    }>();
+    const userId =
+      typeof body.user_id === 'number' && Number.isInteger(body.user_id) && body.user_id > 0
+        ? body.user_id
+        : 0;
+    if (!userId) {
+      return Response.json({ error: 'Invalid user_id' }, { status: 400 });
+    }
+
+    const scopeResult = parseNoteScope(body.scope);
+    if (!scopeResult.ok) {
+      return Response.json({ error: scopeResult.error }, { status: 400 });
+    }
+    const contentResult = normalizeNoteContent(body.content);
+    if (!contentResult.ok) {
+      return Response.json({ error: contentResult.error }, { status: 400 });
+    }
+
+    if (scopeResult.serverId !== undefined) {
+      const serverRows = this.query<UserIdRow>(
+        'SELECT user_id FROM servers WHERE id = ?',
+        scopeResult.serverId
+      );
+      if (serverRows.length === 0) {
+        return Response.json({ error: 'Server not found' }, { status: 404 });
+      }
+      if (serverRows[0].user_id !== userId) {
+        return Response.json({ error: 'Forbidden' }, { status: 403 });
+      }
+    }
+
+    if (!contentResult.content) {
+      this.db.exec(
+        'DELETE FROM user_notes WHERE user_id = ? AND scope_key = ?',
+        userId,
+        scopeResult.scope
+      );
+      return Response.json({ scope: scopeResult.scope, content: '', updated_at: 0 });
+    }
+
+    const encrypted = await this.encryptCredential(contentResult.content, userId);
+    const updatedAt = Date.now();
+    this.db.exec(
+      `INSERT INTO user_notes (user_id, scope_key, content_enc, updated_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(user_id, scope_key) DO UPDATE SET
+         content_enc = excluded.content_enc,
+         updated_at = excluded.updated_at`,
+      userId,
+      scopeResult.scope,
+      encrypted,
+      updatedAt
+    );
+    return Response.json({
+      scope: scopeResult.scope,
+      content: contentResult.content,
+      updated_at: updatedAt,
+    });
+  }
+
   // ==================== AI 配置管理 ====================
 
   private handleGetAIConfig(userId: number): Response {
-    let rows = this.query<AIConfigRow>(
+    const rows = this.query<AIConfigRow>(
       'SELECT base_url, model, api_key_last4, updated_at FROM ai_configs WHERE user_id = ?',
       userId
     );
-
-    if (rows.length === 0) {
-      rows = this.query<AIConfigRow>(
-        'SELECT base_url, model, api_key_last4, updated_at FROM ai_configs LIMIT 1'
-      );
-    }
 
     if (rows.length === 0) {
       return Response.json({ configured: false });
@@ -2038,20 +2145,10 @@ export class UserDBDO {
   }
 
   private async handleGetAIConfigDecrypted(userId: number): Promise<Response> {
-    let rows = this.query<AIConfigSecretRow & { user_id?: number }>(
-      'SELECT user_id, base_url, model, api_key_enc FROM ai_configs WHERE user_id = ?',
+    const rows = this.query<AIConfigSecretRow>(
+      'SELECT base_url, model, api_key_enc FROM ai_configs WHERE user_id = ?',
       userId
     );
-
-    let effectiveUserId = userId;
-    if (rows.length === 0) {
-      rows = this.query<AIConfigSecretRow & { user_id?: number }>(
-        'SELECT user_id, base_url, model, api_key_enc FROM ai_configs LIMIT 1'
-      );
-      if (rows.length > 0 && typeof rows[0].user_id === 'number') {
-        effectiveUserId = rows[0].user_id;
-      }
-    }
 
     if (rows.length === 0) {
       return Response.json({ error: 'No AI config found' }, { status: 404 });
@@ -2062,7 +2159,7 @@ export class UserDBDO {
       return Response.json({ error: 'No API key configured' }, { status: 404 });
     }
 
-    const decrypted = await this.decryptCredential(row.api_key_enc, effectiveUserId);
+    const decrypted = await this.decryptCredential(row.api_key_enc, userId);
 
     return Response.json({
       base_url: row.base_url,

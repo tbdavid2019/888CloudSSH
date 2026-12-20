@@ -89,6 +89,9 @@ export class SFTPPanel {
     return this.editorCoordinator.getActiveEditor();
   }
   private localeCleanup: (() => void) | null = null;
+  private contextMenuCloseHandler: ((e: MouseEvent) => void) | null = null;
+  private contextMenuTimeout: ReturnType<typeof setTimeout> | null = null;
+  private progressBaseText: string = '';
   private readonly keydownHandler = (e: KeyboardEvent): void => {
     if (!this.visible || document.querySelector('dialog[open]')) return;
     const target = e.target as HTMLElement | null;
@@ -146,28 +149,28 @@ export class SFTPPanel {
             <span class="material-symbols-outlined text-primary-container" style="font-size: 18px; font-variation-settings: 'FILL' 1;">folder_open</span>
             <span class="text-xs font-bold tracking-[0.1em] text-primary-container" data-i18n="sftp.title">SFTP 文件管理器</span>
           </div>
-          <button id="sftp-close-btn" class="panel-close-btn" data-i18n-title="sftp.close" title="关闭 SFTP 面板">
-            <span class="material-symbols-outlined">close</span>
+          <button id="sftp-close-btn" type="button" class="panel-close-btn" data-i18n-title="sftp.close" data-i18n-aria-label="sftp.close" title="关闭 SFTP 面板" aria-label="${t('sftp.close')}">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
 
         <!-- Toolbar -->
         <div class="sftp-panel-toolbar flex items-center gap-2 px-3 py-2 border-b border-outline-variant bg-surface shrink-0">
-          <button id="sftp-back-btn" class="p-1 hover:bg-surface-variant rounded transition-colors cursor-pointer shrink-0" data-i18n-title="sftp.back" title="返回上一级">
-            <span class="material-symbols-outlined" style="font-size: 18px;">arrow_back</span>
+          <button id="sftp-back-btn" type="button" class="p-1 hover:bg-surface-variant rounded transition-colors cursor-pointer shrink-0" data-i18n-title="sftp.back" data-i18n-aria-label="sftp.back" title="返回上一级" aria-label="${t('sftp.back')}">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">arrow_back</span>
           </button>
-          <button id="sftp-home-btn" class="p-1 hover:bg-surface-variant rounded transition-colors cursor-pointer shrink-0" data-i18n-title="sftp.home" title="主目录">
-            <span class="material-symbols-outlined" style="font-size: 18px;">home</span>
+          <button id="sftp-home-btn" type="button" class="p-1 hover:bg-surface-variant rounded transition-colors cursor-pointer shrink-0" data-i18n-title="sftp.home" data-i18n-aria-label="sftp.home" title="主目录" aria-label="${t('sftp.home')}">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">home</span>
           </button>
-          <button id="sftp-refresh-btn" class="p-1 hover:bg-surface-variant rounded transition-colors cursor-pointer shrink-0" data-i18n-title="sftp.refresh" title="刷新">
-            <span class="material-symbols-outlined" style="font-size: 18px;">refresh</span>
+          <button id="sftp-refresh-btn" type="button" class="p-1 hover:bg-surface-variant rounded transition-colors cursor-pointer shrink-0" data-i18n-title="sftp.refresh" data-i18n-aria-label="sftp.refresh" title="刷新" aria-label="${t('sftp.refresh')}">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">refresh</span>
           </button>
           <div id="sftp-path-bar" class="flex-1 relative flex items-center min-w-0 h-[28px] rounded border border-outline-variant bg-surface-variant/20 focus-within:border-primary-container overflow-hidden">
             <div id="sftp-breadcrumbs" class="flex items-center gap-0.5 px-2 text-[12px] overflow-x-auto no-scrollbar w-full h-full select-none cursor-text"></div>
             <input id="sftp-path-input" class="hidden w-full h-full bg-transparent px-2 text-[12px] font-code outline-none terminal-input border-0" type="text" value="/" />
           </div>
-          <button id="sftp-go-btn" class="p-1 hover:bg-surface-variant rounded transition-colors cursor-pointer text-primary-container shrink-0" data-i18n-title="sftp.go" title="前往">
-            <span class="material-symbols-outlined" style="font-size: 18px;">arrow_forward</span>
+          <button id="sftp-go-btn" type="button" class="p-1 hover:bg-surface-variant rounded transition-colors cursor-pointer text-primary-container shrink-0" data-i18n-title="sftp.go" data-i18n-aria-label="sftp.go" title="前往" aria-label="${t('sftp.go')}">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">arrow_forward</span>
           </button>
         </div>
 
@@ -210,8 +213,8 @@ export class SFTPPanel {
             <span id="sftp-progress-text" class="text-on-surface-variant truncate"></span>
             <div class="flex items-center gap-2 shrink-0">
               <span id="sftp-progress-percent" class="text-primary-container font-bold"></span>
-              <button id="sftp-transfer-cancel-btn" class="text-error hover:opacity-80 cursor-pointer flex items-center justify-center" data-i18n-title="sftp.cancelTransfer" title="取消传输">
-                <span class="material-symbols-outlined" style="font-size: 14px;">close</span>
+              <button id="sftp-transfer-cancel-btn" type="button" class="text-error hover:opacity-80 cursor-pointer flex items-center justify-center" data-i18n-title="sftp.cancelTransfer" data-i18n-aria-label="sftp.cancelTransfer" title="取消传输" aria-label="${t('sftp.cancelTransfer')}">
+                <span class="material-symbols-outlined" style="font-size: 14px;" aria-hidden="true">close</span>
               </button>
             </div>
           </div>
@@ -254,8 +257,8 @@ export class SFTPPanel {
             <span id="sftp-error-text" class="text-xs text-center"></span>
           </div>
           <!-- Truncated warning -->
-          <div id="sftp-truncated-warning" class="hidden flex items-center justify-center py-2 px-3 bg-tertiary-container text-on-tertiary-container text-xs mb-2 rounded mx-2 mt-2">
-            <span class="material-symbols-outlined mr-2" style="font-size: 16px;">warning</span>
+          <div id="sftp-truncated-warning" class="hidden flex items-center justify-center py-2 px-3 bg-[var(--accent-bg)] text-[var(--accent-secondary)] border border-[var(--accent-secondary)]/40 text-xs mb-2 rounded mx-2 mt-2">
+            <span class="material-symbols-outlined mr-2" style="font-size: 16px;" aria-hidden="true">warning</span>
             <span data-i18n="sftp.truncated">该目录文件过多，为保证性能，仅显示前 2000 项。</span>
           </div>
           <!-- Entries will be rendered here -->
@@ -389,7 +392,9 @@ export class SFTPPanel {
     this.resetDownloadQueue();
     this.visible = false;
     this.container.style.transform = 'translateX(100%)';
-    this.sendJSON({ type: 'sftp_close' });
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.sendJSON({ type: 'sftp_close' });
+    }
     this.closeWebSocket(1000, 'SFTP panel hidden');
     this.initializing = false;
     this.sftpReady = false;
@@ -476,6 +481,10 @@ export class SFTPPanel {
       ws.binaryType = 'arraybuffer';
 
       ws.onopen = () => {
+        if (this.ws !== ws) {
+          resolve();
+          return;
+        }
         this.connectingPromise = null;
         this.startHeartbeat();
         this.flushPendingSends();
@@ -483,6 +492,7 @@ export class SFTPPanel {
       };
 
       ws.onmessage = (event) => {
+        if (this.ws !== ws) return;
         if (typeof event.data === 'string') {
           try {
             this.handleMessage(JSON.parse(event.data));
@@ -498,6 +508,10 @@ export class SFTPPanel {
       };
 
       ws.onerror = () => {
+        if (this.ws !== ws) {
+          resolve();
+          return;
+        }
         const message = t('sftp.websocketError');
         this.stopHeartbeat();
         this.connectingPromise = null;
@@ -511,10 +525,9 @@ export class SFTPPanel {
       };
 
       ws.onclose = () => {
+        if (this.ws !== ws) return;
         this.stopHeartbeat();
-        if (this.ws === ws) {
-          this.ws = null;
-        }
+        this.ws = null;
         this.connectingPromise = null;
 
         if (!this.closedByPanel.has(ws)) {
@@ -706,10 +719,12 @@ export class SFTPPanel {
     }
     if ((operation === 'delete' || operation === 'rmdir') && this.pendingDeleteCount > 0) {
       this.pendingDeleteCount--;
+      notify(msg.message, { variant: 'danger' });
       if (this.pendingDeleteCount === 0) {
         this.clearSelection();
         this.refresh();
       }
+      return;
     }
 
     this.showError(msg.message);
@@ -993,26 +1008,25 @@ export class SFTPPanel {
       className: 'text-error',
     });
 
-    // pi-lens-ignore: no-inner-html, ts-xss-dom-sink
-    menu.innerHTML = items
-      .map(
-        (item) => `
-      <div class="flex items-center gap-2 px-3 py-1.5 hover:bg-surface-variant cursor-pointer ${item.className || ''}">
-        <span class="material-symbols-outlined" style="font-size: 14px;">${item.icon}</span>
-        ${item.label}
-      </div>
-    `
-      )
-      .join('');
-
-    // Bind actions
-    const menuItems = menu.querySelectorAll('div');
-    menuItems.forEach((el, idx) => {
+    // Build menu items safely with textContent (avoid unescaped innerHTML)
+    menu.textContent = '';
+    for (const item of items) {
+      const el = document.createElement('div');
+      el.className = `flex items-center gap-2 px-3 py-1.5 hover:bg-surface-variant cursor-pointer ${item.className || ''}`;
+      const iconEl = document.createElement('span');
+      iconEl.className = 'material-symbols-outlined';
+      iconEl.style.fontSize = '14px';
+      iconEl.setAttribute('aria-hidden', 'true');
+      iconEl.textContent = item.icon;
+      const labelEl = document.createElement('span');
+      labelEl.textContent = item.label;
+      el.append(iconEl, labelEl);
       el.addEventListener('click', () => {
-        items[idx].action();
+        item.action();
         this.hideContextMenu();
       });
-    });
+      menu.appendChild(el);
+    }
 
     document.body.appendChild(menu);
 
@@ -1025,17 +1039,30 @@ export class SFTPPanel {
       menu.style.top = Math.max(0, window.innerHeight - menuRect.height - 4) + 'px';
     }
 
-    // Close on click outside
+    // Close on click outside (tracked for clean removal)
     const closeMenu = (e: MouseEvent) => {
       if (!menu.contains(e.target as Node)) {
         this.hideContextMenu();
-        document.removeEventListener('click', closeMenu);
       }
     };
-    setTimeout(() => document.addEventListener('click', closeMenu), 0);
+    this.contextMenuCloseHandler = closeMenu;
+    this.contextMenuTimeout = setTimeout(() => {
+      this.contextMenuTimeout = null;
+      if (this.contextMenuCloseHandler === closeMenu) {
+        document.addEventListener('click', closeMenu);
+      }
+    }, 0);
   }
 
   private hideContextMenu(): void {
+    if (this.contextMenuTimeout !== null) {
+      clearTimeout(this.contextMenuTimeout);
+      this.contextMenuTimeout = null;
+    }
+    if (this.contextMenuCloseHandler) {
+      document.removeEventListener('click', this.contextMenuCloseHandler);
+      this.contextMenuCloseHandler = null;
+    }
     const menu = document.getElementById('sftp-context-menu');
     if (menu) menu.remove();
   }
@@ -1627,7 +1654,6 @@ export class SFTPPanel {
       });
       if (!ok) return;
 
-      this.refresh();
       await this.openEditorForFile(path, name, 0);
     } catch (e) {
       notify(t('sftp.newFileFailed', { message: e instanceof Error ? e.message : String(e) }), {
@@ -1684,6 +1710,7 @@ export class SFTPPanel {
     const progressPercent = this.container.querySelector('#sftp-progress-percent')!;
     const progressBar = this.container.querySelector('#sftp-progress-bar')! as HTMLElement;
 
+    this.progressBaseText = text;
     container.classList.remove('hidden');
     progressText.textContent = text;
     progressPercent.textContent = Math.round(percent) + '%';
@@ -1701,8 +1728,8 @@ export class SFTPPanel {
 
     const loadedStr = this.formatSize(loaded);
     const totalStr = this.formatSize(total);
-    progressText.textContent =
-      progressText.textContent?.replace(/\(.*/, '') + ` (${loadedStr} / ${totalStr})`;
+    const base = this.progressBaseText || progressText.textContent || '';
+    progressText.textContent = `${base} (${loadedStr} / ${totalStr})`;
   }
 
   private hideProgress(): void {

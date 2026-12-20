@@ -80,7 +80,15 @@ export async function handleEmailOtpRequest(request: Request, env: Env): Promise
     return Response.json({ error: 'Turnstile verification failed' }, { status: 403 });
   }
 
-  const otpSecret = env.RESEND_API_KEY || env.TURNSTILE_SECRET || 'cloudssh-otp-hmac-secret';
+  const otpSecret = env.RESEND_API_KEY || env.TURNSTILE_SECRET;
+  if (!otpSecret && env.DEBUG_MODE !== 'true') {
+    return Response.json({ error: 'Email OTP is not configured' }, { status: 503 });
+  }
+  const hasEmailDelivery = Boolean(env.RESEND_API_KEY && env.RESEND_FROM_EMAIL);
+  if (!hasEmailDelivery && env.DEBUG_MODE !== 'true') {
+    return Response.json({ error: 'Email delivery is not configured' }, { status: 503 });
+  }
+  const effectiveOtpSecret = otpSecret || 'cloudssh-local-debug-otp-hmac';
   const code = generateOtpCode();
   const now = Date.now();
   const challengeId = randomBase64Url(24);
@@ -91,7 +99,7 @@ export async function handleEmailOtpRequest(request: Request, env: Env): Promise
       body: JSON.stringify({
         email,
         challengeId,
-        codeHash: await hashOtpCode(code, otpSecret),
+        codeHash: await hashOtpCode(code, effectiveOtpSecret),
         expiresAt: now + EMAIL_OTP_TTL_MS,
         resendAvailableAt: now + EMAIL_OTP_RESEND_COOLDOWN_MS,
         now,
@@ -132,18 +140,22 @@ export async function handleEmailOtpRequest(request: Request, env: Env): Promise
     return Response.json({ success: true, challenge_id: challengeId });
   }
 
-  // Fallback: When RESEND_API_KEY is not configured yet on Cloudflare, return debug_code so user can log in
+  // Only return debug_code when DEBUG_MODE is explicitly enabled
   return Response.json({
     success: true,
     challenge_id: challengeId,
     debug_code: code,
-    message: 'RESEND_API_KEY 未配置，驗證碼已生成供測試',
+    message: 'DEBUG_MODE 已啟用，驗證碼已生成供本地測試',
   });
 }
 
 export async function handleEmailOtpVerify(request: Request, env: Env): Promise<Response> {
   if (!hasSameOrigin(request)) return new Response('Forbidden', { status: 403 });
-  const otpSecret = env.RESEND_API_KEY || env.TURNSTILE_SECRET || 'cloudssh-otp-hmac-secret';
+  const otpSecret = env.RESEND_API_KEY || env.TURNSTILE_SECRET;
+  if (!otpSecret && env.DEBUG_MODE !== 'true') {
+    return Response.json({ error: 'Email OTP is not configured' }, { status: 503 });
+  }
+  const effectiveOtpSecret = otpSecret || 'cloudssh-local-debug-otp-hmac';
   let body: { email?: unknown; challenge_id?: unknown; code?: unknown; turnstile_token?: unknown };
   try {
     body = await request.json<{
@@ -169,7 +181,7 @@ export async function handleEmailOtpVerify(request: Request, env: Env): Promise<
       body: JSON.stringify({
         email,
         challengeId: typeof body.challenge_id === 'string' ? body.challenge_id : undefined,
-        codeHash: await hashOtpCode(body.code, otpSecret),
+        codeHash: await hashOtpCode(body.code, effectiveOtpSecret),
         now: Date.now(),
       }),
     })
