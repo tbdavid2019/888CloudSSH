@@ -4,6 +4,10 @@
 
 ## 2026-12-20
 
+### CI
+
+- 更新 [deploy.yml](.github/workflows/deploy.yml) 部署條件為 `github.repository_owner == 'tbdavid2019'`，讓 `main` / `test` 分支 push 後可自動執行驗證與 Cloudflare Workers 部署（需於 GitHub Secrets 設定 `CLOUDFLARE_API_TOKEN` 與 `CLOUDFLARE_ACCOUNT_ID`）。
+
 ### Added
 
 - 新增極簡非模態「便利貼（Scratchpad）」功能：
