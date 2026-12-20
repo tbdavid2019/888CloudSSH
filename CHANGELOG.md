@@ -7,6 +7,7 @@
 ### CI
 
 - 更新 [deploy.yml](.github/workflows/deploy.yml) 部署條件為 `github.repository_owner == 'tbdavid2019'`，讓 `main` / `test` 分支 push 後可自動執行驗證與 Cloudflare Workers 部署（需於 GitHub Secrets 設定 `CLOUDFLARE_API_TOKEN` 與 `CLOUDFLARE_ACCOUNT_ID`）。
+- 於 [AGENTS.md](AGENTS.md) 頂部新增待辦提醒：補齊 GitHub Actions 部署所需的 `CLOUDFLARE_API_TOKEN` 與 `CLOUDFLARE_ACCOUNT_ID` Secrets 前維持手動部署。
 
 ### Added
 

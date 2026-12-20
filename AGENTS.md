@@ -10,6 +10,13 @@
   - .pi-lens.json (pi-lens 项目策略：规则禁用与豁免口径，见 #31)
 -->
 
+## Pending Reminders (下次開啟專案時主動提醒使用者)
+
+- **GitHub Actions 自動部署 Secrets 尚未設定（2026-12-20 記錄）**：
+  - `.github/workflows/deploy.yml` 已更新為 `if: github.repository_owner == 'tbdavid2019'`，但 Repo Secrets 尚未新增 `CLOUDFLARE_API_TOKEN` 與 `CLOUDFLARE_ACCOUNT_ID`（`DAVID江江江` 帳號，可透過 `pnpm exec wrangler whoami` 取得 ID）。
+  - 在補齊 Secrets 前，push 到 `main` 的自動部署步驟會失敗，需以 `CLOUDFLARE_ACCOUNT_ID=<ID> pnpm run deploy` 手動部署；設定完成後請刪除此提醒。
+  - 若未來執行 `sync-upstream.yml` 同步上游，合併時留意勿將 `deploy.yml` 條件蓋回 `newbietan`。
+
 ## Project Overview
 
 888CloudSSH is an independent serverless Web SSH terminal built on Cloudflare Workers. Users connect to SSH servers through a browser-based terminal UI with integrated SFTP file management and AI Agent assistant.
