@@ -30,9 +30,13 @@ export class NoteStoreError extends Error {
   }
 }
 
+export interface NoteSaveOptions {
+  keepalive?: boolean;
+}
+
 export interface NoteStore {
   get(scope: string): Promise<NoteRecord>;
-  save(scope: string, content: string): Promise<NoteRecord>;
+  save(scope: string, content: string, options?: NoteSaveOptions): Promise<NoteRecord>;
 }
 
 const LOCAL_KEY_PREFIX = 'cloudssh_scratchpad_v1:';
@@ -88,7 +92,7 @@ export class RemoteNoteStore implements NoteStore {
     };
   }
 
-  async save(scope: string, content: string): Promise<NoteRecord> {
+  async save(scope: string, content: string, options?: NoteSaveOptions): Promise<NoteRecord> {
     const parsedScope = parseNoteScope(scope || NOTE_GLOBAL_SCOPE);
     if (!parsedScope.ok) throw new NoteStoreError(parsedScope.error);
     const normalized = normalizeNoteContent(content);
@@ -97,6 +101,7 @@ export class RemoteNoteStore implements NoteStore {
     const response = await fetch('/api/notes', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
+      keepalive: options?.keepalive === true,
       body: JSON.stringify({ scope: parsedScope.scope, content: normalized.content }),
     });
     if (!response.ok) {
@@ -135,7 +140,7 @@ export class LocalNoteStore implements NoteStore {
     }
   }
 
-  async save(scope: string, content: string): Promise<NoteRecord> {
+  async save(scope: string, content: string, _options?: NoteSaveOptions): Promise<NoteRecord> {
     const parsedScope = parseNoteScope(scope || NOTE_GLOBAL_SCOPE);
     if (!parsedScope.ok) throw new NoteStoreError(parsedScope.error);
     const normalized = normalizeNoteContent(content);

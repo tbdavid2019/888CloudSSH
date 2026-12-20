@@ -148,6 +148,8 @@ export class ServerList {
   private serversLoadError = false;
   private readonly shareManager = new ShareManager();
   private readonly eventsController = new AbortController();
+  private readonly fetchController = new AbortController();
+  private disposed = false;
   private localeCleanup: (() => void) | null = null;
 
   constructor(
@@ -158,12 +160,16 @@ export class ServerList {
     this.user = user;
     this.onLogout = onLogout;
     this.onConnect = onConnect;
-    this.localeCleanup = onLocaleChange(() => this.renderServerGrid());
+    this.localeCleanup = onLocaleChange(() => {
+      if (!this.disposed) this.renderServerGrid();
+    });
     void this.init();
   }
 
   dispose(): void {
+    this.disposed = true;
     this.eventsController.abort();
+    this.fetchController.abort();
     this.localeCleanup?.();
     this.localeCleanup = null;
   }
@@ -172,6 +178,7 @@ export class ServerList {
     this.renderUserInfo();
     this.bindEvents();
     await Promise.all([this.fetchSharingConfig(), this.fetchServers()]);
+    if (this.disposed) return;
     this.renderServerGrid();
 
     // 设置用户空间的版权年份
@@ -519,9 +526,11 @@ export class ServerList {
 
   private async fetchServers(): Promise<void> {
     try {
-      const res = await fetch('/api/servers');
+      const res = await fetch('/api/servers', { signal: this.fetchController.signal });
+      if (this.disposed) return;
       if (!res.ok) throw new Error('Failed to fetch servers');
       const servers = (await res.json()) as ServerConfig[];
+      if (this.disposed) return;
       this.servers = servers.map((server) => ({
         ...server,
         tags: Array.isArray(server.tags) ? server.tags : [],
@@ -529,6 +538,7 @@ export class ServerList {
       this.serversLoadError = false;
       this.renderServerGrid();
     } catch (e) {
+      if (this.disposed || this.fetchController.signal.aborted) return;
       console.error('Failed to fetch servers:', e);
       this.serversLoadError = true;
       this.renderServerGrid();
@@ -537,11 +547,13 @@ export class ServerList {
 
   private async fetchSharingConfig(): Promise<void> {
     try {
-      const response = await fetch('/api/config');
-      if (!response.ok) return;
+      const response = await fetch('/api/config', { signal: this.fetchController.signal });
+      if (this.disposed || !response.ok) return;
       const config = (await response.json()) as { sshSharingEnabled?: boolean };
+      if (this.disposed) return;
       this.sharingEnabled = config.sshSharingEnabled === true;
     } catch {
+      if (this.disposed || this.fetchController.signal.aborted) return;
       this.sharingEnabled = false;
     }
   }
@@ -549,6 +561,7 @@ export class ServerList {
   // ==================== 渲染服务器卡片 ====================
 
   private renderServerGrid(): void {
+    if (this.disposed) return;
     const grid = document.getElementById('server-grid');
     const emptyState = document.getElementById('empty-state');
     const searchWrapper = document.getElementById('server-search-wrapper');

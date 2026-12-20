@@ -64,7 +64,7 @@ export class ScratchpadPanel {
   };
   private readonly unloadHandler = (): void => {
     if (this.dirty) {
-      void this.flushSave();
+      void this.flushSave({ keepalive: true });
     }
   };
 
@@ -99,8 +99,7 @@ export class ScratchpadPanel {
     this.panelEl.classList.remove('hidden');
     this.syncHeaderAndTabs();
     this.deps.onStateChange?.(true);
-    void this.loadActiveScope();
-    this.textareaEl?.focus();
+    void this.loadActiveScope({ focusOnReady: true });
   }
 
   close(): void {
@@ -150,6 +149,7 @@ export class ScratchpadPanel {
 
   resetForAuthChange(): void {
     this.cancelPendingSave();
+    this.loadSequence++;
     this.dirty = false;
     this.activeTab = 'global';
     this.serverId = undefined;
@@ -196,9 +196,9 @@ export class ScratchpadPanel {
           <span class="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </div>
-      <div class="scratchpad-tabs" role="tablist" data-i18n-aria-label="scratchpad.scopeSwitch" aria-label="${t('scratchpad.scopeSwitch')}">
-        <button id="scratchpad-tab-global" type="button" role="tab" aria-selected="true" class="scratchpad-tab active" data-i18n="scratchpad.scopeGlobal">${t('scratchpad.scopeGlobal')}</button>
-        <button id="scratchpad-tab-server" type="button" role="tab" aria-selected="false" class="scratchpad-tab hidden"></button>
+      <div class="scratchpad-tabs" role="group" data-i18n-aria-label="scratchpad.scopeSwitch" aria-label="${t('scratchpad.scopeSwitch')}">
+        <button id="scratchpad-tab-global" type="button" aria-pressed="true" class="scratchpad-tab active" data-i18n="scratchpad.scopeGlobal">${t('scratchpad.scopeGlobal')}</button>
+        <button id="scratchpad-tab-server" type="button" aria-pressed="false" class="scratchpad-tab hidden"></button>
       </div>
       <div id="scratchpad-sensitive-banner" class="scratchpad-sensitive-banner hidden" role="status">
         <span class="material-symbols-outlined" style="font-size: 14px;" aria-hidden="true">warning</span>
@@ -280,8 +280,7 @@ export class ScratchpadPanel {
     }
     this.activeTab = tab;
     this.syncHeaderAndTabs();
-    void this.loadActiveScope();
-    this.textareaEl?.focus();
+    void this.loadActiveScope({ focusOnReady: true });
   }
 
   private syncHeaderAndTabs(): void {
@@ -297,13 +296,13 @@ export class ScratchpadPanel {
     if (this.globalTabBtn) {
       const active = this.activeTab === 'global';
       this.globalTabBtn.classList.toggle('active', active);
-      this.globalTabBtn.setAttribute('aria-selected', String(active));
+      this.globalTabBtn.setAttribute('aria-pressed', String(active));
     }
     if (this.serverTabBtn) {
       this.serverTabBtn.classList.toggle('hidden', !hasServer);
       const active = hasServer && this.activeTab === 'server';
       this.serverTabBtn.classList.toggle('active', active);
-      this.serverTabBtn.setAttribute('aria-selected', String(active));
+      this.serverTabBtn.setAttribute('aria-pressed', String(active));
       const label = this.serverName
         ? `${t('scratchpad.scopeServer')} · ${this.serverName}`
         : t('scratchpad.scopeServer');
@@ -319,25 +318,35 @@ export class ScratchpadPanel {
     this.setStatus(this.status);
   }
 
-  private async loadActiveScope(): Promise<void> {
+  private async loadActiveScope(options?: { focusOnReady?: boolean }): Promise<void> {
     if (!this.textareaEl || !this.deps.isAllowed()) return;
     const scope = this.currentScope();
+    // loadSequence guards display state while loadedScope binds saves to the active scope
     const seq = ++this.loadSequence;
     this.loadedScope = scope;
     this.dirty = false;
+    this.lastSavedContent = '';
+    this.textareaEl.value = '';
+    this.textareaEl.disabled = true;
+    this.updateSensitiveNotice();
+    this.updateCharCount();
     this.setStatus('loading');
 
     try {
       const record = await this.store.get(scope);
       if (seq !== this.loadSequence || this.loadedScope !== scope) return;
-      if (this.dirty) return;
       this.textareaEl.value = record.content;
+      this.textareaEl.disabled = false;
       this.lastSavedContent = record.content;
       this.updateSensitiveNotice();
       this.updateCharCount();
       this.setStatus(record.content ? 'saved' : 'idle');
+      if (options?.focusOnReady && this.visible) {
+        this.textareaEl.focus();
+      }
     } catch {
       if (seq !== this.loadSequence) return;
+      this.textareaEl.disabled = true;
       this.setStatus('error');
     }
   }
@@ -358,7 +367,7 @@ export class ScratchpadPanel {
     }
   }
 
-  private async flushSave(): Promise<void> {
+  private async flushSave(options?: { keepalive?: boolean }): Promise<void> {
     this.cancelPendingSave();
     if (!this.textareaEl || !this.deps.isAllowed()) return;
     const scope = this.loadedScope;
@@ -368,7 +377,7 @@ export class ScratchpadPanel {
     this.dirty = false;
     this.setStatus('saving');
     try {
-      await this.store.save(scope, content);
+      await this.store.save(scope, content, options);
       if (this.loadedScope === scope && this.textareaEl.value === content) {
         this.lastSavedContent = content;
         this.setStatus(content ? 'saved' : 'idle');

@@ -3602,12 +3602,7 @@ html[data-ui-motion="none"] :is(.flicker, .scanlines, .scanline) {
   transition: transform 0.2s ease;
 }
 
-.agent-thinking-process.tp-expanded .tp-accordion:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.tp-chevron {
+.agent-thinking-process.tp-expanded .tp-chevron {
   transform: rotate(180deg);
 }
 
@@ -3702,12 +3697,7 @@ html[data-ui-motion="none"] :is(.flicker, .scanlines, .scanline) {
 }
 
 /* Expand affordance: hide chevron + disable pointer while thinking is in progress */
-.agent-thinking-process:not(.tp-done) .tp-accordion:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-.tp-chevron {
+.agent-thinking-process:not(.tp-done) .tp-chevron {
   display: none;
 }
 

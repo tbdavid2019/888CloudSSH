@@ -316,6 +316,8 @@ function showUserSpace(user: {
   account_id?: string;
 }): void {
   deactivateTerminalView();
+  // 切换认证状态前重置便利贴，避免匿名本地草稿在登录后被自动同步到云端账户
+  scratchpadPanel.resetForAuthChange();
   isLoggedIn = true;
   document.getElementById('auth-section')!.classList.add('hidden');
   document.getElementById('user-space-section')!.classList.remove('hidden');

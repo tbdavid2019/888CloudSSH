@@ -20,6 +20,7 @@
 
 ### Fixed
 
+- 依 Codex + OMP code review 修正：`ServerList.dispose()` 中止進行中的 `/api/servers` 與 `/api/config` 請求並加入 `disposed` 防護，避免登出切換帳號時舊回應覆寫新使用者列表；`showUserSpace()` 登入切換前重置便利貼（含遞增 `loadSequence` 作廢舊讀取），避免匿名本機草稿誤自動上傳至雲端帳號；還原 `style.css` 中 `.agent-thinking-process` 的 `.tp-chevron` 選擇器；便利貼切換範圍載入期間清空並暫時停用文字區、載入完成後自動恢復焦點、`pagehide` 儲存加上 `keepalive: true`，並將範圍切換按鈕語意改為 `role="group"` + `aria-pressed`。
 - 修正主題與元件樣式令牌缺漏及低對比問題：補齊 `--bg-hover`、`--on-error`（同步至 `src/theme-schema.ts` 與 `docs/theme-editor/index.html`），提升 Cyberpunk (`#3c4b36` → `#76946b`) 與 Standard Dark (`#7d8590` → `#8d97a3`) `--text-dim` 對比度，修正 Agent 確認／儲存按鈕、伺服器頭像文字對比，以及 SFTP 截斷警告、Agent 恢復晶片與抽屜關閉／取消按鈕的未定義 CSS 變數與未映射 Tailwind 類別。
 - 修正無障礙、焦點與動態偏好：補齊分段切換器／搜尋／標籤重新命名／行內編輯／思考折疊列 `:focus-visible` 樣式、`.tab-close` `:focus-within` 顯示、`.agent-user-action-btn` 觸控尺寸、行動版頁尾字級（`10px` → `11px`）、終端與 SFTP 工具列按鈕 `type="button"` / `aria-label` / `aria-hidden`、AI 設定視窗與救援碼管理視窗對話框語意／`Escape` 關閉／`<label for>`／`Enter` 送出，以及擴充 `prefers-reduced-motion` 與 `data-ui-motion="none"` 支援。
 - 修正多項前端狀態與資源洩漏：`ServerList` 失敗不再誤顯示空狀態（新增錯誤提示與重試按鈕並支援 `dispose()` 清理監聽器）、登出時隱藏 `#passkey-btn`、全域 `Escape` 避開所有開啟中的對話框／彈窗、`showOfflineUI()` 校準主題分段控制項、`TabManager` 卸載跳過重置畫面並修正分頁右鍵選單視窗邊界裁切與 `Escape` 關閉。
