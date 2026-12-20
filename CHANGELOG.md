@@ -19,6 +19,7 @@
 
 ### Security
 
+- 更新 Vite 至 `6.4.6`（`frontend/package.json`、`pnpm-workspace.yaml`、`pnpm-lock.yaml`），修補 Dependabot 安全警示 #46（`GHSA-p4f5-76q4-ffq7` / `CVE-2026-140097`）。
 - Email OTP 路由 (`src/worker/email-auth-route.ts`) 移除預設硬編碼 HMAC fallback，並限定僅在 `DEBUG_MODE=true` 時允許未設定寄信服務並回傳 `debug_code`，否則 fail closed 回傳 `503`。
 - `UserDBDO` (`src/worker/user-db.ts`) 移除 `ai_configs` 查詢的跨使用者 `LIMIT 1` fallback，`/internal/ai-config/decrypt` 缺漏或無效 `user_id` 改回 `400`；`SSHSessionDO.fetchAgentAIConfig()` (`src/worker/ssh-session.ts`) 移除預設 `'1'` fallback。
 - `handleShareSSHConnection()` (`src/worker/index.ts`) 補齊與 token 連線一致的 `githubId` / `accountId` 判斷，避免 `GITHUB_ALLOWED_USER_IDS` 誤擋 Email / Passkey 帳戶建立的分享。
