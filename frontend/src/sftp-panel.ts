@@ -5,6 +5,7 @@ import {
   shouldFallbackToDownload,
 } from './sftp-editor-session';
 import { onLocaleChange, t, translateDocument } from './i18n';
+import { updateNumberFlow } from './number-flow';
 import {
   escapeHtml,
   formatSize,
@@ -1713,7 +1714,7 @@ export class SFTPPanel {
     this.progressBaseText = text;
     container.classList.remove('hidden');
     progressText.textContent = text;
-    progressPercent.textContent = Math.round(percent) + '%';
+    updateNumberFlow(progressPercent, Math.round(percent), { suffix: '%' });
     progressBar.style.width = percent + '%';
   }
 
@@ -1723,7 +1724,7 @@ export class SFTPPanel {
     const progressBar = this.container.querySelector('#sftp-progress-bar')! as HTMLElement;
     const progressText = this.container.querySelector('#sftp-progress-text')!;
 
-    progressPercent.textContent = Math.round(percent) + '%';
+    updateNumberFlow(progressPercent, Math.round(percent), { suffix: '%' });
     progressBar.style.width = percent + '%';
 
     const loadedStr = this.formatSize(loaded);
