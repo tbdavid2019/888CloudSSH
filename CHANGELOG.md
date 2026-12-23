@@ -2,6 +2,15 @@
 
 888CloudSSH 的變更紀錄使用日期，不使用版本號。
 
+## 2026-12-23
+
+### Added
+
+- **888 生產力套件跨站聯動 (`frontend/src/suite-bridge.ts`, `tests/suite-bridge.test.ts`)**：
+  - 支援接收來自 `888wiki` Runbook 程式碼區塊的 `#888snippet=<base64url>`，自動匯入至命令片段庫（登入走雲端 `RemoteSnippetStore`，匿名走 `LocalSnippetStore`）並即時清除 URL fragment。
+  - 新增一鍵「**發布維運紀錄至 888wiki**」功能，將目前主機與選取終端內容封裝為結構化 Markdown 透過 `#888handoff=` 傳送至 `888wiki`。
+  - 新增跨站一致的 **⊞ 888 套件切換器（App Switcher）**。
+
 ## 2026-12-20
 
 ### CI
