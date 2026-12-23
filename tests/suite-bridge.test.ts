@@ -42,7 +42,7 @@ describe('888CloudSSH suite-bridge', () => {
     expect(json.title).toContain('prod-tw-01');
     expect(json.content).toContain('nginx: configuration file ok');
     expect(json.tags).toEqual(['ops', 'ssh']);
-    expect(SUITE_APPS).toHaveLength(6);
+    expect(SUITE_APPS).toHaveLength(7);
   });
 
   it('uses a longer code fence when terminal output contains triple backticks', () => {
