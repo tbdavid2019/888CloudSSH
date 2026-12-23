@@ -3,6 +3,7 @@ import { copyTextToClipboard } from './clipboard';
 import { maskIPAddress } from './host-display';
 import { t } from './i18n';
 import { getNetworkQuality } from './network-quality';
+import { updateNumberFlow } from './number-flow';
 import { SFTPPanel } from './sftp-panel';
 import { SSHTerminal, type TerminalSelectionAnchor } from './terminal';
 import { notify } from './ui-feedback';
@@ -748,43 +749,65 @@ export class TabManager {
     const termInfo = document.getElementById('term-info');
     if (termInfo) {
       if (tab.state === 'connected') {
-        const latencyItems: { label: string; quality: string }[] = [];
+        const latencyItems: { key: 'cf' | 'ws'; prefix: string; value: number; quality: string }[] = [];
         if (tab.cfLatency !== undefined) {
           latencyItems.push({
-            label: `CF-${tab.cfColo || 'UNK'}: ${tab.cfLatency}ms`,
+            key: 'cf',
+            prefix: `CF-${tab.cfColo || 'UNK'}: `,
+            value: tab.cfLatency,
             quality: getNetworkQuality(tab.cfLatency, 'cf'),
           });
         }
         if (tab.wsLatency !== undefined) {
           latencyItems.push({
-            label: `RTT: ${tab.wsLatency}ms`,
+            key: 'ws',
+            prefix: 'RTT: ',
+            value: tab.wsLatency,
             quality: getNetworkQuality(tab.wsLatency, 'ws'),
           });
         }
         if (latencyItems.length > 0) {
-          const fragment = document.createDocumentFragment();
-          fragment.appendChild(document.createTextNode('⚡ '));
-          for (const [index, item] of latencyItems.entries()) {
-            if (index > 0) {
-              const separator = document.createElement('span');
-              separator.className = 'network-latency-separator';
-              separator.setAttribute('aria-hidden', 'true');
-              separator.textContent = '|';
-              fragment.appendChild(separator);
+          const layoutKey = latencyItems.map((i) => `${i.key}:${i.prefix}`).join('|');
+          if (termInfo.dataset.latencyLayout !== layoutKey) {
+            const fragment = document.createDocumentFragment();
+            fragment.appendChild(document.createTextNode('⚡ '));
+            for (const [index, item] of latencyItems.entries()) {
+              if (index > 0) {
+                const separator = document.createElement('span');
+                separator.className = 'network-latency-separator';
+                separator.setAttribute('aria-hidden', 'true');
+                separator.textContent = '|';
+                fragment.appendChild(separator);
+              }
+              const itemEl = document.createElement('span');
+              itemEl.className = 'network-latency-item';
+              itemEl.dataset.latencyKey = item.key;
+              const dot = document.createElement('span');
+              dot.className = `network-quality-dot network-quality-${item.quality}`;
+              dot.setAttribute('aria-hidden', 'true');
+              const prefixEl = document.createElement('span');
+              prefixEl.textContent = item.prefix;
+              const valueEl = document.createElement('span');
+              valueEl.dataset.latencyValue = item.key;
+              itemEl.append(dot, prefixEl, valueEl);
+              fragment.appendChild(itemEl);
             }
-            const itemEl = document.createElement('span');
-            itemEl.className = 'network-latency-item';
-            const dot = document.createElement('span');
-            dot.className = `network-quality-dot network-quality-${item.quality}`;
-            dot.setAttribute('aria-hidden', 'true');
-            itemEl.append(dot, document.createTextNode(item.label));
-            fragment.appendChild(itemEl);
+            termInfo.replaceChildren(fragment);
+            termInfo.dataset.latencyLayout = layoutKey;
           }
-          termInfo.replaceChildren(fragment);
+          for (const item of latencyItems) {
+            const itemEl = termInfo.querySelector<HTMLElement>(`[data-latency-key="${item.key}"]`);
+            const dot = itemEl?.querySelector<HTMLElement>('.network-quality-dot');
+            if (dot) dot.className = `network-quality-dot network-quality-${item.quality}`;
+            const valueEl = itemEl?.querySelector<HTMLElement>(`[data-latency-value="${item.key}"]`);
+            if (valueEl) updateNumberFlow(valueEl, item.value, { suffix: 'ms' });
+          }
         } else {
+          delete termInfo.dataset.latencyLayout;
           termInfo.textContent = '';
         }
       } else {
+        delete termInfo.dataset.latencyLayout;
         termInfo.textContent = '';
       }
     }
