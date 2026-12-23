@@ -91,7 +91,13 @@ export function buildWikiOpsReportUrl(input: OpsReportInput): string {
     sections.push(`## 摘要\n\n${input.notes.trim()}`);
   }
   if (input.output?.trim()) {
-    sections.push(`## 終端紀錄\n\n\`\`\`text\n${input.output.trim().slice(0, 18_000)}\n\`\`\``);
+    const trimmedOutput = input.output.trim().slice(0, 18_000);
+    const longestBackticks = (trimmedOutput.match(/`+/g) ?? []).reduce(
+      (max, run) => Math.max(max, run.length),
+      2
+    );
+    const fence = '`'.repeat(longestBackticks + 1);
+    sections.push(`## 終端紀錄\n\n${fence}text\n${trimmedOutput}\n${fence}`);
   }
   const payload = {
     source: '888CloudSSH',
@@ -116,15 +122,14 @@ export async function consumeIncomingSnippet(deps: SuiteBridgeDeps): Promise<boo
   const payload = decodeIncomingSnippetHash(window.location.hash);
   if (!payload) return false;
 
-  try {
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  } catch {
-    // ignore history restrictions
-  }
-
   const store = deps.isAuthenticated() ? new RemoteSnippetStore() : new LocalSnippetStore();
   try {
     await store.create(payload.name, payload.command, payload.source);
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch {
+      // ignore history restrictions
+    }
     notify(`已從 ${payload.source} 匯入命令片段：「${payload.name}」`, { variant: 'success' });
     return true;
   } catch (error) {
@@ -204,8 +209,12 @@ export function mountCloudSshSuiteSwitcher(deps: SuiteBridgeDeps): void {
       host: tabInfo?.label || '888CloudSSH',
       output: tabInfo?.selectionOrOutput || '',
     });
-    window.open(url, '_blank', 'noopener,noreferrer');
-    notify('已將維運報告草稿傳送至 888wiki', { variant: 'success' });
+    const opened = window.open(url, '_blank', 'noopener,noreferrer');
+    if (opened) {
+      notify('已將維運報告草稿傳送至 888wiki', { variant: 'success' });
+    } else {
+      notify('瀏覽器阻擋了新分頁，請允許彈出視窗後再試一次', { variant: 'warning' });
+    }
   });
   menu.appendChild(publishBtn);
 

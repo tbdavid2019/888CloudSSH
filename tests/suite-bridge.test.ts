@@ -44,4 +44,16 @@ describe('888CloudSSH suite-bridge', () => {
     expect(json.tags).toEqual(['ops', 'ssh']);
     expect(SUITE_APPS).toHaveLength(6);
   });
+
+  it('uses a longer code fence when terminal output contains triple backticks', () => {
+    const url = buildWikiOpsReportUrl({
+      host: 'prod-tw-02',
+      output: 'before\n```bash\necho hi\n```\nafter',
+    });
+    const encoded = url.split('#888handoff=')[1];
+    const json = JSON.parse(
+      Buffer.from(encoded.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')
+    );
+    expect(json.content).toContain('````text\nbefore\n```bash\necho hi\n```\nafter\n````');
+  });
 });
