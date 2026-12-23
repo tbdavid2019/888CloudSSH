@@ -10,6 +10,7 @@ import {
   takeShareTokenFromLocation,
 } from './share-session';
 import { SnippetManager } from './snippet-manager';
+import { consumeIncomingSnippet, mountCloudSshSuiteSwitcher } from './suite-bridge';
 import { ScratchpadPanel } from './scratchpad-panel';
 import { TabManager } from './tab-manager';
 import type { SSHHostInfo, SSHTerminal } from './terminal';
@@ -1003,4 +1004,19 @@ export {
   showConnectionPage,
 };
 
-init();
+init().finally(() => {
+  const suiteDeps = {
+    isAuthenticated: () => isLoggedIn && !sharedSessionMode,
+    isSharedSession: () => sharedSessionMode,
+    getActiveTabInfo: () => {
+      const tab = tabManager?.getActiveTab();
+      if (!tab) return null;
+      return {
+        label: tab.label || 'SSH Session',
+        selectionOrOutput: tab.selectedText || '',
+      };
+    },
+  };
+  mountCloudSshSuiteSwitcher(suiteDeps);
+  void consumeIncomingSnippet(suiteDeps);
+});
