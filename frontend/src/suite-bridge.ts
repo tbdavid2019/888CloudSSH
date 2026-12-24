@@ -37,6 +37,20 @@ export const SUITE_APPS = [
   { id: 'box', name: '888box', url: 'https://box.david888.com', badge: 'B' },
 ] as const;
 
+export const SUITE_SERVICES = [
+  { id: '2md', name: '2MD', url: 'https://2md.david888.com', badge: '2M' },
+  { id: 'news', name: '888news', url: 'https://news2.david888.com', badge: 'AI' },
+  { id: 'stockbot', name: 'StockBot', url: 'https://bot.david888.com', badge: 'ST' },
+  { id: 'stockquant', name: 'StockQuant', url: 'https://stockdata.david888.com', badge: 'SQ' },
+  { id: 'storepulse', name: 'Store Pulse', url: 'https://storepulse.david888.com', badge: 'SP' },
+  { id: 'font', name: 'Font Workbench', url: 'https://font.david888.com', badge: 'FN' },
+  { id: 'webtalk', name: 'WebTalk 333', url: 'https://webtalk.david888.com', badge: 'WT' },
+  { id: 'a2a', name: '888a2a-lite', url: 'https://a2a.david888.com', badge: 'A2' },
+  { id: 'podcast', name: 'Daily Podcast', url: 'https://podcast.david888.com', badge: 'PC' },
+  { id: 'qimen', name: '奇門遁甲', url: 'https://qi.david888.com', badge: 'QI' },
+  { id: 'ip', name: '888ip', url: 'https://ip.david888.com', badge: 'IP' },
+] as const;
+
 function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 1) {
@@ -172,12 +186,15 @@ export function mountCloudSshSuiteSwitcher(deps: SuiteBridgeDeps): void {
   });
 
   const menu = document.createElement('div');
+  menu.setAttribute('role', 'menu');
   Object.assign(menu.style, {
     display: 'none',
     position: 'absolute',
     bottom: '40px',
     left: '0',
-    width: '236px',
+    width: '256px',
+    maxHeight: 'min(62vh, 420px)',
+    overflowY: 'auto',
     padding: '8px',
     borderRadius: '14px',
     border: '1px solid var(--border-subtle, rgba(148,163,184,0.32))',
@@ -205,6 +222,7 @@ export function mountCloudSshSuiteSwitcher(deps: SuiteBridgeDeps): void {
   });
   publishBtn.addEventListener('click', () => {
     menu.style.display = 'none';
+    trigger.setAttribute('aria-expanded', 'false');
     const tabInfo = deps.getActiveTabInfo();
     const url = buildWikiOpsReportUrl({
       host: tabInfo?.label || '888CloudSSH',
@@ -219,51 +237,90 @@ export function mountCloudSshSuiteSwitcher(deps: SuiteBridgeDeps): void {
   });
   menu.appendChild(publishBtn);
 
-  for (const app of SUITE_APPS) {
-    const link = document.createElement('a');
-    link.href = app.url;
-    link.target = app.id === 'ssh' ? '_self' : '_blank';
-    link.rel = 'noopener noreferrer';
-    Object.assign(link.style, {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '9px',
-      padding: '6px 9px',
-      borderRadius: '8px',
-      textDecoration: 'none',
-      color: 'inherit',
-      fontSize: '13px',
-      opacity: app.id === 'ssh' ? '0.68' : '1',
-    });
-
-    const badge = document.createElement('span');
-    badge.textContent = app.badge;
-    Object.assign(badge.style, {
-      width: '22px',
-      height: '22px',
-      borderRadius: '6px',
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      fontSize: '11px',
+  const appendSectionLabel = (text: string, hasDivider = false): void => {
+    const heading = document.createElement('div');
+    heading.textContent = text;
+    Object.assign(heading.style, {
+      padding: hasDivider ? '8px 8px 4px' : '4px 8px 6px',
+      marginTop: hasDivider ? '6px' : '0',
+      borderTop: hasDivider ? '1px solid var(--border-subtle, rgba(148,163,184,0.22))' : 'none',
+      fontSize: '10px',
       fontWeight: '700',
-      background: 'rgba(148,163,184,0.2)',
+      letterSpacing: '0.06em',
+      textTransform: 'uppercase',
+      color: '#a1a1aa',
     });
+    menu.appendChild(heading);
+  };
 
-    const label = document.createElement('span');
-    label.textContent = app.name;
-    label.style.fontWeight = '600';
-    link.append(badge, label);
-    menu.appendChild(link);
-  }
+  const appendAppLinks = (
+    items: ReadonlyArray<{ id: string; name: string; url: string; badge: string }>,
+  ): void => {
+    for (const app of items) {
+      const link = document.createElement('a');
+      link.href = app.url;
+      link.target = app.id === 'ssh' ? '_self' : '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('role', 'menuitem');
+      Object.assign(link.style, {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '9px',
+        padding: '6px 9px',
+        borderRadius: '8px',
+        textDecoration: 'none',
+        color: 'inherit',
+        fontSize: '13px',
+        opacity: app.id === 'ssh' ? '0.68' : '1',
+      });
+
+      const badge = document.createElement('span');
+      badge.textContent = app.badge;
+      Object.assign(badge.style, {
+        width: '24px',
+        height: '22px',
+        borderRadius: '6px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: '10px',
+        fontWeight: '700',
+        background: 'rgba(148,163,184,0.2)',
+        flexShrink: '0',
+      });
+
+      const label = document.createElement('span');
+      label.textContent = app.name;
+      label.style.fontWeight = '600';
+      link.append(badge, label);
+      menu.appendChild(link);
+    }
+  };
+
+  appendSectionLabel('888 生產力套件', false);
+  appendAppLinks(SUITE_APPS);
+  appendSectionLabel('其他線上服務', true);
+  appendAppLinks(SUITE_SERVICES);
+
+  trigger.setAttribute('aria-haspopup', 'menu');
+  trigger.setAttribute('aria-expanded', 'false');
+  const setOpen = (next: boolean): void => {
+    menu.style.display = next ? 'block' : 'none';
+    trigger.setAttribute('aria-expanded', String(next));
+  };
 
   trigger.addEventListener('click', (event) => {
     event.stopPropagation();
-    menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    setOpen(menu.style.display !== 'block');
   });
   document.addEventListener('click', (event) => {
     if (!root.contains(event.target as Node)) {
-      menu.style.display = 'none';
+      setOpen(false);
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      setOpen(false);
     }
   });
 
