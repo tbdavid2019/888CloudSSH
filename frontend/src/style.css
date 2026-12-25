@@ -1081,7 +1081,6 @@ select optgroup {
   color: var(--on-surface);
   background: color-mix(in srgb, var(--bg-surface) 96%, transparent);
   border: 1px solid color-mix(in srgb, var(--feedback-color) 65%, var(--border));
-  border-left: 3px solid var(--feedback-color);
   border-radius: var(--card-radius);
   box-shadow: var(--shadow-floating);
   -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(var(--surface-saturate, 100%));
@@ -4350,7 +4349,8 @@ html[data-ui-motion="none"] :is(.flicker, .scanlines, .scanline) {
 /* ==================== Agent Progress Extend ==================== */
 
 .agent-progress-extend {
-  border-left: 3px solid var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 4px;
   background: var(--accent-bg);
   font-size: 11px;
   margin: 4px 0;
