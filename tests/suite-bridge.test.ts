@@ -3,6 +3,7 @@ import {
   buildWikiOpsReportUrl,
   decodeIncomingSnippetHash,
   SUITE_APPS,
+  SUITE_SERVICES,
 } from '../frontend/src/suite-bridge';
 
 describe('888CloudSSH suite-bridge', () => {
@@ -43,6 +44,7 @@ describe('888CloudSSH suite-bridge', () => {
     expect(json.content).toContain('nginx: configuration file ok');
     expect(json.tags).toEqual(['ops', 'ssh']);
     expect(SUITE_APPS).toHaveLength(7);
+    expect(SUITE_SERVICES).toHaveLength(11);
   });
 
   it('uses a longer code fence when terminal output contains triple backticks', () => {
