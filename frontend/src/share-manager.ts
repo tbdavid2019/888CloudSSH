@@ -4,6 +4,7 @@
 import { localizedApiError } from './api-errors';
 import { copyTextToClipboard } from './clipboard';
 import { t } from './i18n';
+import { createImeGuard, isImeComposing } from './ime';
 import { confirmAction, notify } from './ui-feedback';
 
 interface ShareSummary {
@@ -155,8 +156,10 @@ export class ShareManager {
     for (const element of modal.querySelectorAll('[data-share-close]')) {
       element.addEventListener('click', () => this.close());
     }
+    const imeGuard = createImeGuard();
+    imeGuard.attach(modal);
     modal.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') this.close();
+      if (event.key === 'Escape' && !isImeComposing(event, imeGuard)) this.close();
     });
     document
       .getElementById('share-create-btn')

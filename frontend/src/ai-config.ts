@@ -1,6 +1,7 @@
 // AI Config panel — BYOK settings for LLM API
 
 import { t, translateDocument } from './i18n';
+import { createImeGuard, guardFormImeEnter, isImeComposing } from './ime';
 
 export class AIConfigPanel {
   private modalEl: HTMLElement | null = null;
@@ -9,10 +10,12 @@ export class AIConfigPanel {
   private loadedModels: string[] = [];
   private isDropdownOpen = false;
   private outsideClickListener: ((e: MouseEvent) => void) | null = null;
+  private readonly imeGuard = createImeGuard();
 
   show(): void {
     if (!this.modalEl) this.render();
     this.closeDropdown();
+    this.imeGuard.reset();
     this.modalEl!.classList.remove('hidden');
     window.addEventListener('keydown', this.keydownHandler);
     void this.loadConfig();
@@ -20,6 +23,7 @@ export class AIConfigPanel {
 
   private readonly keydownHandler = (event: KeyboardEvent): void => {
     if (event.key === 'Escape' && !this.modalEl?.classList.contains('hidden')) {
+      if (isImeComposing(event, this.imeGuard)) return;
       event.preventDefault();
       this.hide();
     }
@@ -27,6 +31,7 @@ export class AIConfigPanel {
 
   hide(): void {
     this.closeDropdown();
+    this.imeGuard.reset();
     this.modalEl?.classList.add('hidden');
     window.removeEventListener('keydown', this.keydownHandler);
   }
@@ -136,16 +141,21 @@ export class AIConfigPanel {
     translateDocument(this.modalEl);
 
     document.body.appendChild(this.modalEl);
+    this.imeGuard.attach(this.modalEl);
 
     this.modalEl.querySelector('#ai-modal-close-btn')?.addEventListener('click', () => this.hide());
     this.modalEl.querySelector('#ai-modal-backdrop')?.addEventListener('click', () => this.hide());
     this.modalEl
       .querySelector('#ai-fetch-models-btn')
       ?.addEventListener('click', () => this.fetchModels());
-    this.modalEl.querySelector('#ai-config-form')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      this.saveConfig();
-    });
+    const form = this.modalEl.querySelector('#ai-config-form');
+    if (form) {
+      guardFormImeEnter(form, { guard: this.imeGuard });
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.saveConfig();
+      });
+    }
 
     this.setupComboboxEvents();
   }
@@ -171,6 +181,12 @@ export class AIConfigPanel {
     });
 
     inputEl?.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (isImeComposing(e, this.imeGuard)) {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         if (this.isDropdownOpen) {
           e.stopPropagation();

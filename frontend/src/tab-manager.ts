@@ -2,7 +2,7 @@ import { AgentPanel } from './agent/agent-panel';
 import { copyTextToClipboard } from './clipboard';
 import { maskIPAddress } from './host-display';
 import { t } from './i18n';
-import { attachImeGuard } from './ime';
+import { createImeGuard, isImeComposing } from './ime';
 import { getNetworkQuality } from './network-quality';
 import { updateNumberFlow } from './number-flow';
 import { SFTPPanel } from './sftp-panel';
@@ -529,6 +529,9 @@ export class TabManager {
     input.value = currentName;
     input.maxLength = 40;
 
+    const imeGuard = createImeGuard();
+    imeGuard.attach(input);
+
     let committed = false;
     const commit = () => {
       if (committed) return;
@@ -536,14 +539,18 @@ export class TabManager {
       this.renameTab(tab.id, input.value);
     };
 
-    const isRenameComposing = attachImeGuard(input);
     input.addEventListener('keydown', (e) => {
-      if (isRenameComposing(e)) return;
       if (e.key === 'Enter') {
+        if (isImeComposing(e, imeGuard)) return;
         e.preventDefault();
         commit();
       } else if (e.key === 'Escape') {
+        if (isImeComposing(e, imeGuard)) {
+          e.stopPropagation();
+          return;
+        }
         e.preventDefault();
+        e.stopPropagation();
         committed = true;
         this.renderTabBar();
       }
@@ -638,7 +645,7 @@ export class TabManager {
       }
     };
     const keyCloseHandler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !isImeComposing(e)) {
         this.hideTabContextMenu();
       }
     };

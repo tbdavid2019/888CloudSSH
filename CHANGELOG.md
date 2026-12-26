@@ -2,6 +2,18 @@
 
 888CloudSSH 的變更紀錄使用日期，不使用版本號。
 
+## 2026-12-26
+
+### Fixed
+
+- 完整修復全站搜尋窗、輸入窗、表單與快捷鍵的 IME（中文／CJK 輸入法）組字防護問題：
+  - 新增共用 IME 防護模組 (`frontend/src/ime.ts`)：同時涵蓋 `event.isComposing`、`event.keyCode === 229`（含 `which === 229`）、`compositionstart`／`compositionend` 追蹤，以及 Safari 在 `compositionend` 後短時間窗（100ms）緊接派發 `keydown (Enter / Escape)` 的一次消費防護；提供 `createImeGuard()`、`isImeComposing()`、`guardFormImeEnter()` 與 `bindCompositionAwareInput()`。
+  - 補齊單行輸入與確認對話框防護：`ui-feedback.ts`（`#app-dialog-input`、`<form method="dialog">`、`Escape`）、`agent/agent-panel.ts`（`#agent-input`、`.agent-user-edit-textarea`、`#agent-add-knowledge-form`、`#agent-panel` `Escape` 與危險確認框）、`terminal.ts`（`.cloudssh-search-input` `Enter`/`Escape` 與 `attachCustomKeyEventHandler` `Escape`，完整保留 `installIOSIMEFallback()` 與 xterm 輸入管線）、`tab-manager.ts`（`.tab-rename-input` `Enter`/`Escape` 與分頁右鍵選單 `Escape`）、`sftp-panel.ts`（`#sftp-path-input` `Enter`/`Escape` 與面板全域 `Escape`）、`email-login.ts`（`#email-input` 與 `#otp-input` `Enter`）。
+  - 套用 `guardFormImeEnter()` 防護原生 `<form>` 在組字按 `Enter` 誤送出：`#server-form` (`server-list.ts`)、`#snippet-form` (`snippet-manager.ts`)、`#connection-form` (`auth-form.ts`)、`#ai-config-form` (`ai-config.ts`)、`auth-challenge-dialog` (`auth-challenge-dialog.ts`)。
+  - 即時搜尋過濾於組字期間暫緩重繪並於 `compositionend` 時補觸發：`#server-search` (`server-list.ts`) 與 `#snippet-search-input` (`snippet-manager.ts`)。
+  - 補齊全域與 Modal／面板 `Escape` 的 IME 組字防護：`main.ts`（`Escape` 快速返回終端與抽屜狀態同步）、`server-list.ts`（`#server-modal` 與救援碼管理彈窗）、`snippet-manager.ts`、`scratchpad-panel.ts`、`ai-config.ts`（`window` 與 `#ai-model` 下拉框）、`share-manager.ts` 與 `suite-bridge.ts`。
+  - 新增 `tests/ime.test.ts` 單元測試與關鍵前端元件靜態回歸驗證。
+
 ## 2026-12-23
 
 ### Added

@@ -3,6 +3,7 @@
 // GitHub Actions 质量门禁不含该规则（AGENTS.md #27）。
 import { EmailLoginForm } from './email-login';
 import { onLocaleChange, t, translateDocument } from './i18n';
+import { guardFormImeEnter } from './ime';
 import { loadKnownFingerprint } from './known-hosts';
 import { parsePort } from './port';
 import { populateRegionSelect } from './regions';
@@ -452,10 +453,14 @@ export class ConnectionForm {
     `;
     translateDocument(container);
 
-    document.getElementById('connection-form')!.addEventListener('submit', (event) => {
-      event.preventDefault();
-      void this.handleConnect();
-    });
+    const connectionForm = document.getElementById('connection-form');
+    if (connectionForm) {
+      guardFormImeEnter(connectionForm);
+      connectionForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        void this.handleConnect();
+      });
+    }
 
     // 填充区域下拉选项（自动选项已存在于 HTML，populateRegionSelect 会完整替换）
     const anonRegionSelect = document.getElementById('anon-region') as HTMLSelectElement | null;

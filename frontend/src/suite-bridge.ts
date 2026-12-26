@@ -6,6 +6,7 @@
  * 3. 提供統一的 888 套件九宮格切換器（App Switcher）。
  */
 
+import { isImeComposing } from './ime';
 import { LocalSnippetStore, RemoteSnippetStore } from './snippet-store';
 import { notify } from './ui-feedback';
 
@@ -319,7 +320,7 @@ export function mountCloudSshSuiteSwitcher(deps: SuiteBridgeDeps): void {
     }
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !isImeComposing(event)) {
       setOpen(false);
     }
   });

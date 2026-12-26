@@ -1,4 +1,5 @@
 import { t } from './i18n';
+import { createImeGuard, guardFormImeEnter, isImeComposing } from './ime';
 
 export type FeedbackVariant = 'info' | 'success' | 'warning' | 'danger';
 
@@ -151,6 +152,7 @@ class DialogManager {
   private inputError: HTMLElement | null = null;
   private confirmButton: HTMLButtonElement | null = null;
   private cancelButton: HTMLButtonElement | null = null;
+  private imeGuard = createImeGuard();
 
   enqueueConfirm(options: ConfirmOptions): Promise<boolean> {
     return new Promise((resolve) => {
@@ -204,10 +206,15 @@ class DialogManager {
     this.confirmButton = dialog.querySelector('.app-dialog__button--confirm');
     this.cancelButton = dialog.querySelector('.app-dialog__button--cancel');
 
-    dialog.querySelector('form')?.addEventListener('submit', (event) => {
-      event.preventDefault();
-      this.submit();
-    });
+    this.imeGuard.attach(dialog);
+    const form = dialog.querySelector('form');
+    if (form) {
+      guardFormImeEnter(form, { guard: this.imeGuard });
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        this.submit();
+      });
+    }
     this.cancelButton?.addEventListener('click', () => this.cancel());
     dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
@@ -215,6 +222,11 @@ class DialogManager {
     });
     dialog.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
+        if (isImeComposing(event, this.imeGuard)) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
         event.preventDefault();
         this.cancel();
       }
@@ -224,7 +236,7 @@ class DialogManager {
     });
     this.input?.addEventListener('input', () => this.clearInputError());
     this.input?.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && !event.isComposing) {
+      if (event.key === 'Enter' && !isImeComposing(event, this.imeGuard)) {
         event.preventDefault();
         this.submit();
       }
@@ -236,6 +248,7 @@ class DialogManager {
   private showNext(): void {
     if (this.active || this.queue.length === 0) return;
     this.ensureDialog();
+    this.imeGuard.reset();
 
     const request = this.queue.shift()!;
     request.previousFocus =

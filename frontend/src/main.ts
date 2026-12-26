@@ -1,6 +1,7 @@
 import { AIConfigPanel } from './ai-config';
 import { ConnectionForm } from './auth-form';
 import { initI18n, onLocaleChange, t } from './i18n';
+import { isImeComposing } from './ime';
 import { MobileTerminalController } from './mobile-terminal';
 import { ServerList } from './server-list';
 import {
@@ -179,6 +180,7 @@ function bindBackToTerminalButtons(): void {
   // 支持 Esc 快速返回已有的终端会话
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
+    if (isImeComposing(event)) return;
     const terminalHidden =
       document.getElementById('terminal-section')?.classList.contains('hidden') ?? true;
     if (!terminalHidden) return;
@@ -937,7 +939,7 @@ async function init(): Promise<void> {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && !isImeComposing(e)) {
       setTimeout(() => syncDrawerSegmentedControl(), 50);
     }
   });

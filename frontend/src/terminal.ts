@@ -10,7 +10,7 @@ import { copyTextToClipboard } from './clipboard';
 import { createResumeChallengeParams, hasDeviceBindingSupport } from './device-identity';
 import { SHARE_RESUME_RETRY_WINDOW_MS } from '../../src/share-resume-schema';
 import { type TranslationKey, t } from './i18n';
-import { attachImeGuard } from './ime';
+import { createImeGuard, isImeComposing } from './ime';
 import {
   type ChangedHostKeyMessage,
   normalizeChangedHostKeyMessage,
@@ -378,6 +378,7 @@ export class SSHTerminal {
         return false;
       }
       if (e.key === 'Escape' && this.searchVisible) {
+        if (isImeComposing(e)) return true;
         if (e.type === 'keydown') {
           this.hideSearch();
         }
@@ -897,6 +898,9 @@ export class SSHTerminal {
     this.searchBox = box;
     this.searchInput = box.querySelector('.cloudssh-search-input') as HTMLInputElement;
 
+    const searchImeGuard = createImeGuard();
+    searchImeGuard.attach(this.searchInput);
+
     // Search on input
     this.searchInput.addEventListener('input', () => {
       const term = this.searchInput!.value;
@@ -906,17 +910,24 @@ export class SSHTerminal {
     });
 
     // Enter = next, Shift+Enter = previous
-    const isSearchComposing = attachImeGuard(this.searchInput);
     this.searchInput.addEventListener('keydown', (e: KeyboardEvent) => {
-      if (isSearchComposing(e)) return;
-      const term = this.searchInput!.value;
       if (e.key === 'Enter') {
+        if (isImeComposing(e, searchImeGuard)) return;
         e.preventDefault();
+        const term = this.searchInput!.value;
         if (e.shiftKey) {
           this.searchAddon.findPrevious(term);
         } else {
           this.searchAddon.findNext(term);
         }
+      } else if (e.key === 'Escape') {
+        if (isImeComposing(e, searchImeGuard)) {
+          e.stopPropagation();
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        this.hideSearch();
       }
     });
 

@@ -17,6 +17,12 @@ import {
 import { copyTextToClipboard } from './clipboard';
 import { onLocaleChange, t } from './i18n';
 import {
+  bindCompositionAwareInput,
+  createImeGuard,
+  guardFormImeEnter,
+  isImeComposing,
+} from './ime';
+import {
   type CommandSnippet,
   LocalSnippetStore,
   RemoteSnippetStore,
@@ -107,9 +113,16 @@ export class SnippetManager {
   private visible = false;
   private formExpanded = false;
   private localeCleanup: (() => void) | null = null;
+  private readonly imeGuard = createImeGuard();
+  private imeGuardCleanup: (() => void) | null = null;
   private readonly keydownHandler = (e: KeyboardEvent): void => {
     if (!this.visible || document.querySelector('dialog[open]')) return;
     if (e.key === 'Escape') {
+      const targetNode = e.target as Node | null;
+      const imeActive = this.panelContainer?.contains(targetNode)
+        ? isImeComposing(e, this.imeGuard)
+        : isImeComposing(e);
+      if (imeActive) return;
       e.preventDefault();
       this.close();
     }
@@ -150,6 +163,7 @@ export class SnippetManager {
     if (!this.panelContainer || !this.backdropElement) return;
 
     window.removeEventListener('keydown', this.keydownHandler);
+    this.imeGuard.reset();
 
     this.visible = false;
     this.backdropElement.classList.add('opacity-0', 'pointer-events-none');
@@ -179,6 +193,9 @@ export class SnippetManager {
 
   destroy(): void {
     window.removeEventListener('keydown', this.keydownHandler);
+    this.imeGuardCleanup?.();
+    this.imeGuardCleanup = null;
+    this.imeGuard.reset();
     if (this.localeCleanup) {
       this.localeCleanup();
       this.localeCleanup = null;
@@ -257,9 +274,14 @@ export class SnippetManager {
     // 6. 底栏 Footer
     panel.appendChild(this.createFooter());
 
-    // 键盘 Esc 关闭
+    // 键盘 Esc 关闭（組字期間不關閉）
+    this.imeGuardCleanup = this.imeGuard.attach(panel);
     panel.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
+        if (isImeComposing(event, this.imeGuard)) {
+          event.stopPropagation();
+          return;
+        }
         event.stopPropagation();
         this.close();
       }
@@ -356,9 +378,9 @@ export class SnippetManager {
     });
     searchWrapper.appendChild(clearBtn);
 
-    searchInput.addEventListener('input', () => {
-      this.searchQuery = searchInput.value;
-      clearBtn.classList.toggle('hidden', !searchInput.value.trim());
+    bindCompositionAwareInput(searchInput, (value) => {
+      this.searchQuery = value;
+      clearBtn.classList.toggle('hidden', !value.trim());
       this.renderList();
     });
     toolbar.appendChild(searchWrapper);
@@ -540,6 +562,7 @@ export class SnippetManager {
     actions.appendChild(saveBtn);
 
     form.appendChild(actions);
+    guardFormImeEnter(form, { guard: this.imeGuard });
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       void this.save();

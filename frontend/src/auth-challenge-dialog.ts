@@ -1,4 +1,5 @@
 import { t } from './i18n';
+import { createImeGuard, guardFormImeEnter, isImeComposing } from './ime';
 
 const MAX_CHALLENGE_ID_LENGTH = 256;
 const MAX_CHALLENGE_NAME_LENGTH = 256;
@@ -286,12 +287,22 @@ export class AuthChallengeDialog {
       inputs,
     };
 
+    const imeGuard = createImeGuard();
+    imeGuard.attach(dialog);
+    guardFormImeEnter(form, { guard: imeGuard });
+
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       this.submitResponses(dialog);
     });
     cancelButton.addEventListener('click', () => this.cancel(dialog));
     storedPasswordButton?.addEventListener('click', () => this.submitStoredPassword(dialog));
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && isImeComposing(event, imeGuard)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    });
     dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
       this.cancel(dialog);

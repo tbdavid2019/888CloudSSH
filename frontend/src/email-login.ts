@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { t, translateDocument, type TranslationKey } from './i18n';
-import { attachImeGuard } from './ime';
+import { createImeGuard, isImeComposing } from './ime';
 import { notify } from './ui-feedback';
 import { isPasskeySupported, loginWithPasskey } from './passkey';
 
@@ -263,19 +263,21 @@ export class EmailLoginForm {
       this.options.onSwitchToDirect?.();
     });
 
-    const isEmailComposing = emailInput ? attachImeGuard(emailInput) : () => false;
+    const imeGuard = createImeGuard();
+    const emailPanel = document.getElementById('email-login-panel');
+    if (emailPanel) {
+      imeGuard.attach(emailPanel);
+    }
+
     emailInput?.addEventListener('keydown', (e) => {
-      if (isEmailComposing(e)) return;
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && !isImeComposing(e, imeGuard)) {
         e.preventDefault();
         void this.handleSendOtp();
       }
     });
 
-    const isOtpComposing = otpInput ? attachImeGuard(otpInput) : () => false;
     otpInput?.addEventListener('keydown', (e) => {
-      if (isOtpComposing(e)) return;
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && !isImeComposing(e, imeGuard)) {
         e.preventDefault();
         void this.handleVerifyOtp();
       }

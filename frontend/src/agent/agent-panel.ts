@@ -11,7 +11,7 @@ import {
 } from '../../../src/server-memory-schema';
 import { copyTextToClipboard } from '../clipboard';
 import { getLocale, onLocaleChange, t, translateDocument } from '../i18n';
-import { attachImeGuard } from '../ime';
+import { createImeGuard, guardFormImeEnter, isImeComposing } from '../ime';
 import { confirmAction, notify } from '../ui-feedback';
 import { getTerminalFillCommand, normalizeCodeLanguage } from './code-actions';
 import {
@@ -95,6 +95,8 @@ export class AgentPanel {
   private thinkingAllSteps: Array<{ tool: string; label: string }> = [];
   private livePreviewCache: string[] = [];
   private localeCleanup: (() => void) | null = null;
+  private readonly imeGuard = createImeGuard();
+  private imeGuardCleanup: (() => void) | null = null;
   private pendingTerminalSelection: TerminalSelectionContext | null = null;
   private pendingConfirmation: {
     command: string;
@@ -342,10 +344,13 @@ export class AgentPanel {
       }
     });
 
-    const isInputComposing = this.inputEl ? attachImeGuard(this.inputEl) : () => false;
+    if (this.panelEl) {
+      this.imeGuardCleanup = this.imeGuard.attach(this.panelEl);
+    }
+
     this.inputEl?.addEventListener('keydown', (e) => {
-      if (isInputComposing(e)) return;
       if (e.key === 'Enter' && !e.shiftKey) {
+        if (isImeComposing(e, this.imeGuard)) return;
         e.preventDefault();
         this.handleSend();
       }
@@ -353,6 +358,10 @@ export class AgentPanel {
 
     this.panelEl?.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (isImeComposing(e, this.imeGuard)) {
+          e.stopPropagation();
+          return;
+        }
         e.preventDefault();
         if (this.isMemoryDrawerOpen) {
           this.closeMemoryDrawer();
@@ -396,6 +405,7 @@ export class AgentPanel {
 
   hide(): void {
     this.rejectPendingConfirmation(false);
+    this.imeGuard.reset();
     this.isVisible = false;
     if (this.panelEl) {
       this.panelEl.style.transform = 'translateX(100%)';
@@ -1032,6 +1042,10 @@ export class AgentPanel {
     });
     el.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
+        if (isImeComposing(event, this.imeGuard)) {
+          event.stopPropagation();
+          return;
+        }
         event.preventDefault();
         event.stopPropagation();
         this.resolvePendingConfirmation(false);
@@ -1288,11 +1302,16 @@ export class AgentPanel {
 
     saveBtn.addEventListener('click', saveAndSubmit);
 
-    const isInlineEditComposing = attachImeGuard(textarea);
     textarea.addEventListener('keydown', (e) => {
-      if (isInlineEditComposing(e)) return;
+      if (isImeComposing(e, this.imeGuard)) {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
         cancel();
       } else if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
@@ -1579,6 +1598,9 @@ export class AgentPanel {
     this.rejectPendingConfirmation(false);
     this.localeCleanup?.();
     this.localeCleanup = null;
+    this.imeGuardCleanup?.();
+    this.imeGuardCleanup = null;
+    this.imeGuard.reset();
     this.pendingTerminalSelection = null;
     this.panelEl?.remove();
     this.panelEl = null;
@@ -2132,10 +2154,13 @@ export class AgentPanel {
     const cancelBtn = this.memoryAddFormContainerEl.querySelector<HTMLButtonElement>('#agent-knowledge-cancel-btn');
     cancelBtn?.addEventListener('click', () => this.closeAddKnowledgeForm());
 
-    form?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      await this.handleSaveKnowledge();
-    });
+    if (form) {
+      guardFormImeEnter(form, { guard: this.imeGuard });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await this.handleSaveKnowledge();
+      });
+    }
 
     const keyInput = this.memoryAddFormContainerEl.querySelector<HTMLInputElement>('#agent-knowledge-key');
     keyInput?.focus();

@@ -5,7 +5,7 @@ import {
   shouldFallbackToDownload,
 } from './sftp-editor-session';
 import { onLocaleChange, t, translateDocument } from './i18n';
-import { attachImeGuard } from './ime';
+import { createImeGuard, isImeComposing } from './ime';
 import { updateNumberFlow } from './number-flow';
 import {
   escapeHtml,
@@ -91,11 +91,20 @@ export class SFTPPanel {
     return this.editorCoordinator.getActiveEditor();
   }
   private localeCleanup: (() => void) | null = null;
+  private readonly imeGuard = createImeGuard();
+  private imeGuardCleanup: (() => void) | null = null;
   private contextMenuCloseHandler: ((e: MouseEvent) => void) | null = null;
   private contextMenuTimeout: ReturnType<typeof setTimeout> | null = null;
   private progressBaseText: string = '';
   private readonly keydownHandler = (e: KeyboardEvent): void => {
     if (!this.visible || document.querySelector('dialog[open]')) return;
+    if (e.key === 'Escape') {
+      const targetNode = e.target as Node | null;
+      const imeActive = this.container.contains(targetNode)
+        ? isImeComposing(e, this.imeGuard)
+        : isImeComposing(e);
+      if (imeActive) return;
+    }
     const target = e.target as HTMLElement | null;
     const isEditable = target?.matches('input, textarea, select, [contenteditable="true"]');
     if ((e.ctrlKey || e.metaKey) && e.key.toLocaleLowerCase() === 'a' && !isEditable) {
@@ -314,13 +323,21 @@ export class SFTPPanel {
       if ((e.target as HTMLElement).closest('.sftp-crumb-item')) return;
       this.showPathInput();
     });
-    const isPathComposing = attachImeGuard(pathInput);
+    this.imeGuardCleanup?.();
+    this.imeGuardCleanup = this.imeGuard.attach(this.container);
     pathInput.addEventListener('keydown', (e) => {
-      if (isPathComposing(e)) return;
       if (e.key === 'Enter') {
+        if (isImeComposing(e, this.imeGuard)) return;
+        e.preventDefault();
         this.navigate(pathInput.value);
         this.showBreadcrumbs();
       } else if (e.key === 'Escape') {
+        if (isImeComposing(e, this.imeGuard)) {
+          e.stopPropagation();
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
         this.showBreadcrumbs();
       }
     });
@@ -394,6 +411,7 @@ export class SFTPPanel {
     this.resetEditState();
     this.resetUploadQueue();
     this.resetDownloadQueue();
+    this.imeGuard.reset();
     this.visible = false;
     this.container.style.transform = 'translateX(100%)';
     if (this.ws?.readyState === WebSocket.OPEN) {
@@ -1805,6 +1823,9 @@ export class SFTPPanel {
   dispose(): void {
     this.localeCleanup?.();
     this.localeCleanup = null;
+    this.imeGuardCleanup?.();
+    this.imeGuardCleanup = null;
+    this.imeGuard.reset();
     this.resetUploadQueue();
     this.resetDownloadQueue();
     this.editorCoordinator.dispose();

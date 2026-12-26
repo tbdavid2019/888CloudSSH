@@ -3,6 +3,12 @@ import { showRecoveryCodesModal } from './email-login';
 import { showPasskeyManagerModal } from './passkey';
 import { isValidTunnelHostname, maskIPAddress } from './host-display';
 import { onLocaleChange, t, translateDocument } from './i18n';
+import {
+  bindCompositionAwareInput,
+  createImeGuard,
+  guardFormImeEnter,
+  isImeComposing,
+} from './ime';
 import { osDisplayName, osIconSvg } from './os-icons';
 import { parsePort } from './port';
 import { populateRegionSelect, regionLabel } from './regions';
@@ -289,8 +295,10 @@ export class ServerList {
     translateDocument(overlay);
     document.body.appendChild(overlay);
 
+    const recoveryImeGuard = createImeGuard();
+    recoveryImeGuard.attach(overlay);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape' && !isImeComposing(e, recoveryImeGuard)) close();
     };
     window.addEventListener('keydown', onKeyDown);
 
@@ -416,15 +424,17 @@ export class ServerList {
 
     const searchInput = document.getElementById('server-search') as HTMLInputElement | null;
     const clearSearchButton = document.getElementById('server-search-clear');
-    searchInput?.addEventListener(
-      'input',
-      () => {
-        this.searchQuery = searchInput.value;
-        this.currentPage = 1;
-        this.renderServerGrid();
-      },
-      { signal }
-    );
+    if (searchInput) {
+      bindCompositionAwareInput(
+        searchInput,
+        (value) => {
+          this.searchQuery = value;
+          this.currentPage = 1;
+          this.renderServerGrid();
+        },
+        { signal }
+      );
+    }
     clearSearchButton?.addEventListener(
       'click',
       () => {
@@ -472,22 +482,35 @@ export class ServerList {
     document.getElementById('modal-backdrop')?.addEventListener('click', () => this.hideModal(), {
       signal,
     });
-    document.getElementById('server-modal')?.addEventListener(
-      'keydown',
-      (event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          this.hideModal();
-        }
-      },
-      { signal }
-    );
+    const serverModal = document.getElementById('server-modal');
+    const serverModalImeGuard = createImeGuard();
+    if (serverModal) {
+      serverModalImeGuard.attach(serverModal, { signal });
+      serverModal.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key === 'Escape') {
+            if (isImeComposing(event, serverModalImeGuard)) {
+              event.stopPropagation();
+              return;
+            }
+            event.preventDefault();
+            this.hideModal();
+          }
+        },
+        { signal }
+      );
+    }
 
     // Modal 提交
-    document.getElementById('server-form')?.addEventListener('submit', (event) => {
-      event.preventDefault();
-      void this.handleSubmit();
-    }, { signal });
+    const serverForm = document.getElementById('server-form');
+    if (serverForm) {
+      guardFormImeEnter(serverForm, { guard: serverModalImeGuard, signal });
+      serverForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        void this.handleSubmit();
+      }, { signal });
+    }
 
     // Modal 认证方式切换
     document

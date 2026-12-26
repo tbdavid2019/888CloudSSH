@@ -13,6 +13,7 @@ import { formatServerNoteScope, NOTE_GLOBAL_SCOPE, NOTE_MAX_LENGTH } from '../..
 import { isSensitiveKeyOrValue } from '../../src/server-memory-schema';
 import { copyTextToClipboard } from './clipboard';
 import { onLocaleChange, t, translateDocument } from './i18n';
+import { createImeGuard, isImeComposing } from './ime';
 import {
   LocalNoteStore,
   localNoteStorageKey,
@@ -56,6 +57,8 @@ export class ScratchpadPanel {
   private lastSavedContent = '';
   private status: SaveStatus = 'idle';
   private localeCleanup: (() => void) | null = null;
+  private readonly imeGuard = createImeGuard();
+  private imeGuardCleanup: (() => void) | null = null;
   private readonly storageHandler = (event: StorageEvent): void => {
     if (!this.visible || this.deps.isAuthenticated() || this.dirty) return;
     if (event.key === localNoteStorageKey(this.currentScope())) {
@@ -107,6 +110,7 @@ export class ScratchpadPanel {
     if (this.dirty) {
       void this.flushSave();
     }
+    this.imeGuard.reset();
     this.visible = false;
     this.panelEl.classList.add('hidden');
     this.deps.onStateChange?.(false);
@@ -170,6 +174,9 @@ export class ScratchpadPanel {
     window.removeEventListener('pagehide', this.unloadHandler);
     this.localeCleanup?.();
     this.localeCleanup = null;
+    this.imeGuardCleanup?.();
+    this.imeGuardCleanup = null;
+    this.imeGuard.reset();
     this.panelEl?.remove();
     this.panelEl = null;
   }
@@ -259,8 +266,13 @@ export class ScratchpadPanel {
       this.scheduleSave();
     });
 
+    this.imeGuardCleanup = this.imeGuard.attach(panel);
     panel.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
+        if (isImeComposing(event, this.imeGuard)) {
+          event.stopPropagation();
+          return;
+        }
         event.preventDefault();
         event.stopPropagation();
         this.close();
