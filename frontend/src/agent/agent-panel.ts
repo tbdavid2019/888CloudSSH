@@ -11,6 +11,7 @@ import {
 } from '../../../src/server-memory-schema';
 import { copyTextToClipboard } from '../clipboard';
 import { getLocale, onLocaleChange, t, translateDocument } from '../i18n';
+import { attachImeGuard } from '../ime';
 import { confirmAction, notify } from '../ui-feedback';
 import { getTerminalFillCommand, normalizeCodeLanguage } from './code-actions';
 import {
@@ -341,7 +342,9 @@ export class AgentPanel {
       }
     });
 
+    const isInputComposing = this.inputEl ? attachImeGuard(this.inputEl) : () => false;
     this.inputEl?.addEventListener('keydown', (e) => {
+      if (isInputComposing(e)) return;
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         this.handleSend();
@@ -1285,7 +1288,9 @@ export class AgentPanel {
 
     saveBtn.addEventListener('click', saveAndSubmit);
 
+    const isInlineEditComposing = attachImeGuard(textarea);
     textarea.addEventListener('keydown', (e) => {
+      if (isInlineEditComposing(e)) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         cancel();

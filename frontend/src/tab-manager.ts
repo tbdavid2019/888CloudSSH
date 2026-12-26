@@ -2,6 +2,7 @@ import { AgentPanel } from './agent/agent-panel';
 import { copyTextToClipboard } from './clipboard';
 import { maskIPAddress } from './host-display';
 import { t } from './i18n';
+import { attachImeGuard } from './ime';
 import { getNetworkQuality } from './network-quality';
 import { updateNumberFlow } from './number-flow';
 import { SFTPPanel } from './sftp-panel';
@@ -535,7 +536,9 @@ export class TabManager {
       this.renameTab(tab.id, input.value);
     };
 
+    const isRenameComposing = attachImeGuard(input);
     input.addEventListener('keydown', (e) => {
+      if (isRenameComposing(e)) return;
       if (e.key === 'Enter') {
         e.preventDefault();
         commit();

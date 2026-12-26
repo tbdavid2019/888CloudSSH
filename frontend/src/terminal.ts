@@ -10,6 +10,7 @@ import { copyTextToClipboard } from './clipboard';
 import { createResumeChallengeParams, hasDeviceBindingSupport } from './device-identity';
 import { SHARE_RESUME_RETRY_WINDOW_MS } from '../../src/share-resume-schema';
 import { type TranslationKey, t } from './i18n';
+import { attachImeGuard } from './ime';
 import {
   type ChangedHostKeyMessage,
   normalizeChangedHostKeyMessage,
@@ -905,7 +906,9 @@ export class SSHTerminal {
     });
 
     // Enter = next, Shift+Enter = previous
+    const isSearchComposing = attachImeGuard(this.searchInput);
     this.searchInput.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (isSearchComposing(e)) return;
       const term = this.searchInput!.value;
       if (e.key === 'Enter') {
         e.preventDefault();

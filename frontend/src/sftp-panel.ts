@@ -5,6 +5,7 @@ import {
   shouldFallbackToDownload,
 } from './sftp-editor-session';
 import { onLocaleChange, t, translateDocument } from './i18n';
+import { attachImeGuard } from './ime';
 import { updateNumberFlow } from './number-flow';
 import {
   escapeHtml,
@@ -313,7 +314,9 @@ export class SFTPPanel {
       if ((e.target as HTMLElement).closest('.sftp-crumb-item')) return;
       this.showPathInput();
     });
+    const isPathComposing = attachImeGuard(pathInput);
     pathInput.addEventListener('keydown', (e) => {
+      if (isPathComposing(e)) return;
       if (e.key === 'Enter') {
         this.navigate(pathInput.value);
         this.showBreadcrumbs();
