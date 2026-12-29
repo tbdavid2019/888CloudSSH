@@ -2,6 +2,36 @@
 
 888CloudSSH 的變更紀錄使用日期，不使用版本號。
 
+## 2026-12-29
+
+### Updated
+- `root:devDependencies` `typescript` (`5.7.2` → `5.9.3`)
+- `frontend:devDependencies` `typescript` (`5.7.2` → `5.9.3`)
+- `root:devDependencies` `@axe-core/playwright` (`4.12.1` → `4.14.1`)
+- `root:devDependencies` `@cloudflare/workers-types` (`4.20260630.1` → `4.20260702.1`)
+- `root:devDependencies` `@playwright/test` (`1.62.0` → `1.66.1`)
+- `root:devDependencies` `@types/node` (`26.2.0` → `26.6.12`)
+- `root:devDependencies` `wrangler` (`4.125.0` → `4.176.2`)
+- `frontend:dependencies` `@codemirror/commands` (`6.11.0` → `6.11.2`)
+- `frontend:dependencies` `@codemirror/lang-markdown` (`6.5.2` → `6.5.3`)
+- `frontend:dependencies` `@codemirror/lang-yaml` (`6.1.3` → `6.1.4`)
+- `frontend:dependencies` `@codemirror/language` (`6.12.4` → `6.13.1`)
+- `frontend:dependencies` `@codemirror/legacy-modes` (`6.5.3` → `6.5.5`)
+- `frontend:dependencies` `@codemirror/search` (`6.7.1` → `6.7.3`)
+- `frontend:dependencies` `@codemirror/state` (`6.7.1` → `6.7.6`)
+- `frontend:dependencies` `@codemirror/view` (`6.43.9` → `6.44.3`)
+- `frontend:dependencies` `@lezer/highlight` (`1.2.3` → `1.2.5`)
+- `frontend:dependencies` `dompurify` (`3.5.0` → `3.5.2`)
+- `frontend:dependencies` `marked` (`18.0.5` → `18.4.2`)
+- `frontend:dependencies` `trzsz` (`1.1.6` → `1.1.8`)
+- `frontend:devDependencies` `autoprefixer` (`10.5.4` → `10.7.1`)
+- `frontend:devDependencies` `postcss` (`8.5.23` → `8.5.35`)
+- `workspace:override` `nanoid` (`3.3.18` → `3.3.20`)
+- `workspace:override` `postcss-selector-parser` (`6.1.5` → `6.1.6`)
+- `workspace:override` `sharp` (`0.35.5` → `0.35.6`)
+- `workspace:override` `source-map-js` (`1.2.2` → `1.3.0`)
+- `workspace:override` `undici` (`7.30.1` → `7.30.5`)
+
 ## 2026-12-26
 
 ### Fixed
