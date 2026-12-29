@@ -20,7 +20,7 @@ describe('Agent 面板控制与交互增强 (静态与词条校验)', () => {
     expect(panelSource).toContain("btn.classList.add('is-stopping')");
     expect(panelSource).toContain("btn.title = t('agent.stop')");
     expect(panelSource).toContain("btn.setAttribute('data-i18n-title', 'agent.stop')");
-    expect(panelSource).toContain('material-symbols-outlined" style="font-size:18px;">stop<');
+    expect(panelSource).toContain('material-symbols-outlined" style="font-size:18px;" aria-hidden="true">stop<');
     expect(panelSource).toContain("btn.classList.remove('is-stopping')");
     expect(panelSource).toContain("btn.title = t('agent.send')");
   });

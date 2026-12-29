@@ -563,16 +563,20 @@ export class AgentPanel {
         btn.disabled = false;
         btn.classList.add('is-stopping');
         btn.title = t('agent.stop');
+        btn.setAttribute('aria-label', t('agent.stop'));
         btn.setAttribute('data-i18n-title', 'agent.stop');
+        btn.setAttribute('data-i18n-aria-label', 'agent.stop');
         // pi-lens-ignore: no-inner-html, ts-xss-dom-sink
-        btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">stop</span>';
+        btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">stop</span>';
       } else {
         btn.classList.remove('is-stopping');
         btn.title = t('agent.send');
+        btn.setAttribute('aria-label', t('agent.send'));
         btn.setAttribute('data-i18n-title', 'agent.send');
+        btn.setAttribute('data-i18n-aria-label', 'agent.send');
         btn.disabled = isWaiting || !this.inputEl?.value.trim();
         // pi-lens-ignore: no-inner-html, ts-xss-dom-sink
-        btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:20px;">arrow_upward</span>';
+        btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:20px;" aria-hidden="true">arrow_upward</span>';
       }
     }
   }
