@@ -294,7 +294,20 @@ def update_workspace_packages() -> tuple[list[tuple[str, str, str, str]], list[t
     if updated:
         ROOT_PACKAGE.write_text(json.dumps(root_pkg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         FRONTEND_PACKAGE.write_text(json.dumps(fe_pkg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        subprocess.run(["pnpm", "install", "--no-frozen-lockfile"], cwd=ROOT, check=True, timeout=300)
+        subprocess.run(
+            [
+                "pnpm",
+                "install",
+                "--no-frozen-lockfile",
+                "--config.strict-dep-builds=false",
+                "--allow-build=esbuild",
+                "--allow-build=sharp",
+                "--allow-build=workerd",
+            ],
+            cwd=ROOT,
+            check=True,
+            timeout=300,
+        )
 
     return updated, skipped_majors
 

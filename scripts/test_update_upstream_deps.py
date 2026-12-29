@@ -69,7 +69,7 @@ class Update888CloudSSHUpstreamTest(unittest.TestCase):
                 return []
 
             def fake_run(cmd, cwd=None, check=True, timeout=300):
-                self.assertEqual(cmd, ["pnpm", "install", "--no-frozen-lockfile"])
+                self.assertEqual(cmd[:3], ["pnpm", "install", "--no-frozen-lockfile"])
                 return mock.Mock(returncode=0)
 
             with (
