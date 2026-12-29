@@ -311,7 +311,7 @@ export class SFTPEditorCoordinator {
     }
 
     const bytes = encodeEditorContent(content, { bom: session.bom, eol: session.eol });
-    const file = new File([bytes], session.filename);
+    const file = new File([new Uint8Array(bytes)], session.filename);
     const dirPath = session.path.slice(0, session.path.lastIndexOf('/')) || '/';
     let uploaded: boolean;
     try {

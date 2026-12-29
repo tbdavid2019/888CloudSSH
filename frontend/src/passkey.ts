@@ -58,7 +58,7 @@ export async function loginWithPasskey(turnstileToken?: string): Promise<{
   try {
     assertion = await navigator.credentials.get({
       publicKey: {
-        challenge: challengeBytes,
+        challenge: new Uint8Array(challengeBytes),
         rpId: chalData.rpId,
         userVerification: 'preferred',
         timeout: 60000,
@@ -144,10 +144,10 @@ export async function registerPasskey(name?: string): Promise<{
   try {
     credential = await navigator.credentials.create({
       publicKey: {
-        challenge: challengeBytes,
+        challenge: new Uint8Array(challengeBytes),
         rp: chalData.rp,
         user: {
-          id: userIdBytes,
+          id: new Uint8Array(userIdBytes),
           name: chalData.user.name,
           displayName: chalData.user.displayName,
         },

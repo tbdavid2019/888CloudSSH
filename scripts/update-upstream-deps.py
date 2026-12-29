@@ -305,6 +305,16 @@ def update_workspace_packages() -> tuple[list[tuple[str, str, str, str]], list[t
             check=True,
             timeout=300,
         )
+        subprocess.run(
+            [
+                "pnpm",
+                "dedupe",
+                "--config.strict-dep-builds=false",
+            ],
+            cwd=ROOT,
+            check=True,
+            timeout=300,
+        )
 
     return updated, skipped_majors
 

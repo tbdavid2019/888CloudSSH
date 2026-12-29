@@ -1392,7 +1392,10 @@ export class SFTPPanel {
       return;
     }
 
-    const blob = new Blob(this.downloadChunks, { type: 'application/octet-stream' });
+    const blob = new Blob(
+      this.downloadChunks.map((chunk) => new Uint8Array(chunk)),
+      { type: 'application/octet-stream' }
+    );
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
