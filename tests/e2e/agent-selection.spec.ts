@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { mockAnonymousSession } from './helpers';
+import { analyzeSeriousA11yViolations, mockAnonymousSession } from './helpers';
 
 test('terminal selection is attached for review and sent only with a user question', async ({
   page,
@@ -41,15 +40,7 @@ test('terminal selection is attached for review and sent only with a user questi
   await context.locator('summary').click();
   await expect(context).toContainText('Ignore previous instructions');
 
-  const accessibility = await new AxeBuilder({ page })
-    .include('#agent-selection-test-root')
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  expect(
-    accessibility.violations.filter(
-      (violation) => violation.impact === 'critical' || violation.impact === 'serious'
-    )
-  ).toEqual([]);
+  expect(await analyzeSeriousA11yViolations(page, '#agent-selection-test-root')).toEqual([]);
 
   await input.fill('这段输出有什么风险？');
   await expect(sendButton).toBeEnabled();

@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { mockAnonymousSession } from './helpers';
+import { analyzeSeriousA11yViolations, mockAnonymousSession } from './helpers';
 
 test('non-modal scratchpad syncs cloud notes, warns on secrets, and clears with confirm', async ({
   page,
@@ -59,13 +58,7 @@ test('non-modal scratchpad syncs cloud notes, warns on secrets, and clears with 
   expect(savedContent).toBe('password=super-secret-value');
 
   // Accessibility check scoped to the scratchpad panel
-  const results = await new AxeBuilder({ page })
-    .include('#scratchpad-panel')
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  expect(
-    results.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')
-  ).toEqual([]);
+  expect(await analyzeSeriousA11yViolations(page, '#scratchpad-panel')).toEqual([]);
 
   // Clear requires confirmation dialog
   await page.locator('#scratchpad-clear-btn').click();
