@@ -388,7 +388,7 @@ export class ConnectionForm {
         <div>
           <label for="username" class="block text-sm font-bold tracking-[0.05em] text-muted mb-2">
             <span data-i18n="auth.user">用户名</span>
-            <span class="text-xs opacity-60 ml-1" data-i18n="common.optional">可选</span>
+            <span class="text-xs font-normal ml-1" data-i18n="common.optional">可选</span>
           </label>
           <div class="flex items-center">
             <span class="material-symbols-outlined text-muted mr-2" style="font-size: 18px;">person</span>
@@ -423,7 +423,7 @@ export class ConnectionForm {
           <div id="turnstile-widget" class="flex justify-center"></div>
         </div>
         <div>
-          <label for="anon-region" class="block text-sm font-bold tracking-[0.05em] text-muted mb-2"><span data-i18n="auth.regionHint">连接区域</span> <span class="text-xs opacity-60" data-i18n="auth.regionOptional">可选；自动模式由 Cloudflare 调度</span></label>
+          <label for="anon-region" class="block text-sm font-bold tracking-[0.05em] text-muted mb-2"><span data-i18n="auth.regionHint">连接区域</span> <span class="text-xs font-normal" data-i18n="auth.regionOptional">可选；自动模式由 Cloudflare 调度</span></label>
           <select id="anon-region" class="terminal-input text-base cursor-pointer py-2 px-3 w-full" style="border:1px solid var(--border-strong);border-bottom:1px solid var(--border-strong);">
             <option value="">自动</option>
           </select>
